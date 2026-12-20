@@ -1,0 +1,8 @@
+/.tools/
+/build/
+/dist/*.pkg
+/dist/*.zip
+/dist/*.png
+!/dist/Recherche.png
+/.env
+/.env.*

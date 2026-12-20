@@ -1,0 +1,186 @@
+#pragma once
+static const char *sections[]={"Accueil","Recherche","Favoris","Récents"};
+static const char *titles[]={"En direct","Rechercher une chaîne","Mes favoris","Derniers directs"};
+static Channel *lookup(const char *s){
+    int n=SDL_AtomicGet(&countLive);
+    for(int i=0;i<n;i++)if(!strcmp(channels[i].login,s))return &channels[i];
+    return NULL;
+}
+static void sidebar(void){
+    brand();
+    box(295,36,1,996,0x292a40);
+    for(int i=0;i<4;i++){
+        int y=255+i*97;
+        bool active=onRail&&nav==i;
+        Uint32 color=active?INK:section==i?MINT:GREY;
+        if(active||i==section){
+            rounded(34,y-36,232,72,19,active?MINT:0x20363e);
+            if(!active)rounded(34,y-18,5,36,2,MINT);
+        }
+        symbol((enum Symbol)i,76,y,32,color);
+        text(110,y-17,0,color,sections[i]);
+    }
+    if(nsave){
+        char n[8];snprintf(n,sizeof n,"%d",nsave);
+        center(235,435,4,onRail&&nav==2?INK:GREY,n);
+    }
+    keycap(67,1005,"R3");text(139,988,0,GREY,"Menu");
+}
+static void heading(void){
+    text(342,49,2,WHITE,titles[section]);
+    if(section==0){
+        keycap(843,81,"L1");
+        center(1008,63,0,world?GREY:WHITE,"En français");
+        center(1189,63,0,world?WHITE:GREY,"Monde");
+        rounded(world?1158:977,108,62,4,2,MINT);
+        keycap(1292,81,"R1");
+    }
+    char s[20];snprintf(s,sizeof s,"%dp",target);
+    keycap(1554,81,"L2");symbol(S_SCREEN,1653,81,32,LILAC);
+    text(1682,64,0,WHITE,s);keycap(1795,81,"R2");
+}
+static void portrait(int x,int y,const char *login,Channel *ch){
+    if(ch&&SDL_AtomicGet(&ch->portraitReady)&&ch->portrait){
+        SDL_Rect dst={x-AVATAR/2,y-AVATAR/2,0,0};
+        SDL_BlitSurface(ch->portrait,NULL,screen,&dst);return;
+    }
+    Uint32 colors[]={0x534098,0x186c66,0x914360,0x275285,0x714395};
+    char initial[2]={login[0]>='a'&&login[0]<='z'?login[0]-32:login[0],0};
+    dot(x,y,AVATAR/2,colors[(unsigned)login[0]%5]);center(x,y-20,1,WHITE,initial);
+}
+static void live_badge(int x,int y){
+    rounded(x,y,117,36,10,RED);dot(x+17,y+18,5,WHITE);text(x+31,y+4,4,WHITE,"DIRECT");
+}
+// Hold the start and end of the selected title. Only this line moves.
+static Uint32 focusSince;
+static int focusId=-1;
+static bool scrolling;
+static void card_title(int x,int y,const char *title,const char *login,bool focus,Uint32 now){
+    const int limit=COVER_W-80;
+    if(focus){
+        char line[400];clean_caption(line,title);
+        int overflow=width(1,line)-limit;
+        if(overflow>0){
+            int travel=overflow*16;
+            int t=(int)((now-focusSince)%(travel+4400));
+            if(t>=1800 && t<travel+3600){
+                int offset=(t-1800)/16;
+                scrolling=offset<overflow;
+                if(offset>overflow)offset=overflow;
+                SDL_Rect old,mask={x-1,y,limit+2,41};
+                SDL_GetClipRect(screen,&old);
+                SDL_SetClipRect(screen,&mask);
+                text(x-offset,y,1,WHITE,line);
+                SDL_SetClipRect(screen,&old);
+                return;
+            }
+        }
+    }
+    fit(x,y,limit,1,WHITE,title,login);
+}
+static void card(int i,int x,int y,Uint32 now){
+    const char *login=name_at(i);
+    Channel *ch=lookup(login);
+    bool focus=i==row&&!onRail;
+    const int w=COVER_W,h=COVER_H;
+    if(focus){
+        rounded(x-13,y-13,w+26,h+26,29,0x143035);
+        rounded(x-8,y-8,w+16,h+16,24,MINT);
+        rounded(x-3,y-3,w+6,h+6,19,BG);
+    }
+    if(ch&&SDL_AtomicGet(&ch->ready)&&ch->preview){
+        SDL_Rect dst={x,y,w,h};SDL_BlitSurface(ch->preview,NULL,screen,&dst);
+    }else{
+        Uint32 c[]={0x252044,0x1c2d40,0x332139,0x152e36};
+        rounded(x,y,w,h,17,c[(unsigned)login[0]%4]);
+        waveform(x+192,y+126,13,ch?now:0);
+        center(x+w/2,y+161,0,WHITE,login);
+    }
+    if(ch){
+        char audience[40];int n=ch->viewers;
+        if(n>=1000)snprintf(audience,sizeof audience,"%d %03d",n/1000,n%1000);
+        else snprintf(audience,sizeof audience,"%d",n);
+        live_badge(x+15,y+15);
+        rounded(x+15,y+h-52,width(4,audience)+59,37,11,0x0d0e18);
+        symbol(S_EYE,x+36,y+h-33,24,WHITE);text(x+57,y+h-47,4,WHITE,audience);
+    }
+    if(saved_at(login)>=0){dot(x+w-37,y+37,23,BG);symbol(S_STAR,x+w-37,y+37,24,0xff94be);}
+    if(focus){dot(x+w-47,y+h-46,29,INK);dot(x+w-47,y+h-46,26,MINT);symbol(S_PLAY,x+w-46,y+h-46,24,INK);}
+    portrait(x+31,y+325,login,ch);
+    card_title(x+79,y+285,ch?ch->title:login,login,focus,now);
+    if(ch){
+        const char *display=ch->display;
+        for(const unsigned char *p=(const unsigned char*)display;*p;p++)if(*p>127){display=login;break;}
+        int len=width(0,display);
+        if(len<=238){
+            text(x+79,y+327,0,focus?MINT:LILAC,display);
+            dot(x+95+len,y+345,3,0x72738d);
+            fit(x+111+len,y+327,w-112-len,0,GREY,ch->game,"Twitch");
+        }else fit(x+79,y+327,w-80,0,focus?MINT:LILAC,display,login);
+    }else text(x+79,y+327,0,GREY,"Ouvrir la chaîne");
+}
+static void keyboard(Uint32 now){
+    int x=391,y=193;
+    rounded(x,y,1406,111,25,LINE);rounded(x+2,y+2,1402,107,23,0x1a1b2c);
+    symbol(S_FIND,x+52,y+55,40,MINT);
+    text(x+100,y+34,1,*input?WHITE:GREY,*input?input:"Identifiant Twitch sans @");
+    if(*input&&!onRail&&now%1100<650)box(x+106+width(1,input),y+37,3,36,MINT);
+    char n[12];snprintf(n,sizeof n,"%d / 25",(int)strlen(input));
+    text(x+1292,y+38,0,GREY,n);
+    for(int i=0;i<40;i++){
+        int cx=x+i%8*178,cy=362+i/8*110;
+        bool active=!onRail&&i==ky*8+kx;
+        Uint32 paper=active?MINT:i==39?0x7952d4:i>=37?0x302a49:PANEL;
+        Uint32 ink=active?INK:WHITE;
+        if(active)rounded(cx-6,cy-6,172,102,24,0x214644);
+        rounded(cx,cy,160,90,18,paper);
+        char key[2]={i<37?keys[i]:0,0};
+        if(i==37)symbol(S_ERASE,cx+80,cy+45,40,ink);
+        else if(i==39){text(cx+33,cy+24,1,ink,"Lire");symbol(S_GO,cx+111,cy+45,32,ink);}
+        else center(cx+80,cy+24,1,ink,i==38?"Vider":key);
+    }
+}
+static void empty_page(Uint32 now){
+    int x=1095;
+    bool loading=section==0&&!SDL_AtomicGet(&failed);
+    if(loading)waveform(x-66,435,18,now);
+    else{
+        dot(x,435,70,0x292344);symbol(section==2?S_HEART:section==3?S_HISTORY:S_SCREEN,x,435,56,LILAC);
+    }
+    center(x,545,1,WHITE,section==2?"Aucun favori":section==3?"Aucune chaîne récente":loading?"Chargement des directs...":problem);
+    if(section==2)center(x,603,0,GREY,"Appuie sur Carré pour garder une chaîne ici.");
+    if(section==3)center(x,603,0,GREY,"Tu retrouveras ici les chaînes regardées pendant cette session.");
+    if(!section&&!loading)center(x,603,0,GREY,"Appuie sur L3 pour réessayer.");
+}
+static void footer(Uint32 now){
+    box(342,957,1510,1,0x343448);
+    if(now<until){
+        symbol(S_CHECK,367,1005,32,MINT);text(403,988,0,WHITE,message);return;
+    }
+    int x=control(342,1005,S_CROSS,NULL,onRail?"Ouvrir":section==1?"Saisir":"Regarder");
+    x=control(x,1005,S_CIRCLE,NULL,onRail?"Retour":section==1?"Effacer":"Menu");
+    if(!onRail)x=control(x,1005,S_BOX,NULL,"Favori");
+    x=control(x,1005,S_TRIANGLE,NULL,section==1?"Accueil":"Recherche");
+    if(!onRail)control(x,1005,0,section==1?"OPTIONS":"L3",section==1?"Lire":"Actualiser");
+    int n=list_size();
+    if(n>6){
+        int pages=(n+5)/6,active=row/6;
+        int pos=1848-((pages-1)*23+45);
+        for(int i=0;i<pages;i++){
+            int len=i==active?45:11;
+            rounded(pos,1000,len,10,5,i==active?MINT:0x52566f);
+            pos+=len+12;
+        }
+    }
+}
+static void home(Uint32 now){
+    int next=onRail?-1:section*100+row;
+    if(next!=focusId){focusSince=now;focusId=next;}
+    scrolling=false;
+    backdrop();sidebar();heading();
+    if(section==1)keyboard(now);
+    else if(!list_size())empty_page(now);
+    else for(int i=0;i<6&&row/6*6+i<list_size();i++)
+        card(row/6*6+i,342+i%3*514,160+i/3*405,now);
+    footer(now);
+}

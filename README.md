@@ -1,0 +1,68 @@
+<img src="assets/icon0.png" width="104" alt="Logo Ondes">
+
+# Ondes pour PS4
+
+Lecteur indépendant de directs publics Twitch pour PlayStation 4 avec GoldHEN. L’application fonctionne sur la console, sans PC ni connexion à un compte Twitch.
+
+**[Télécharger le PKG](https://github.com/mohammedamine18000-cpu/Ondes-PS4/releases/latest/download/Ondes-PS4.pkg)** · [Guide d’installation](dist/Installation.txt) · [Toutes les versions](https://github.com/mohammedamine18000-cpu/Ondes-PS4/releases)
+
+## Installation
+
+Copie `Ondes-PS4.pkg` à la racine d’une clé USB exFAT ou FAT32. Ferme l’application si elle est ouverte et installe le fichier avec Package Installer dans GoldHEN. La version 1.30 utilise le même identifiant `ONDE00001` et le même fichier de favoris que les versions précédentes.
+
+La version 1.30 a été testée sous Windows avec des sorties virtuelles. Le paquet a passé les contrôles d’intégrité. L’installation et les performances de cette version sur PS4 14.02 restent à confirmer.
+
+## Regarder un direct
+
+L’accueil affiche les chaînes francophones ou mondiales par groupes de six. Triangle ouvre le clavier de recherche. Utilise le nom de la chaîne sans @, puis appuie sur OPTIONS. Le menu latéral donne accès aux favoris et aux chaînes récemment regardées.
+
+| Pendant le direct | Action |
+| --- | --- |
+| Croix | Pause ou reprise |
+| OPTIONS | Choix de la résolution disponible, jusqu’à 1080p |
+| L1 / R1 | Changement rapide de qualité |
+| Gauche / Droite | Reculer ou avancer d’environ 10 secondes |
+| L2 / R2 | Reculer de 30 secondes ou revenir au direct |
+| Haut / Bas, Triangle | Volume et sourdine |
+| Carré | Ajouter ou retirer un favori |
+| R3, Rond | Afficher les commandes ou quitter le direct |
+
+![Clavier de recherche et navigation à la manette](dist/Recherche.png)
+
+La lecture prend en charge les flux H.264 et AAC en MPEG-TS ou MP4 fragmenté. Le lecteur peut ignorer les publicités signalées dans la liste HLS. Une pause est possible pendant une coupure. Les promotions intégrées et les annonces sans marqueur peuvent rester visibles. Aucun abonnement Turbo n’est activé. L’interface de lecture utilisée est non officielle et peut changer.
+
+## Optimisations de la version 1.30
+
+- Les images du catalogue sont chargées à la demande et conservées en mémoire pendant la navigation.
+- La conversion vidéo écrit directement dans la surface d’affichage. La pause conserve une référence vers la dernière image décodée.
+- Le décodeur partage les segments avec le cache de lecture différée. La fenêtre est limitée à 120 secondes, 64 Mio ou 96 segments. Changer de qualité ramène au direct.
+- Le fichier des caractères et des pictogrammes passe de 4 194 304 à 412 580 octets grâce à une compression sans perte.
+
+## Compilation sous Windows x64
+
+Utiliser PowerShell 7.4 ou ultérieur, LLVM avec clang et ld.lld dans le PATH ou dans le dossier standard, .NET 6 ou ultérieur, tar et curl. Les scripts récupèrent les outils manquants dans `.tools` et vérifient les empreintes des archives téléchargées.
+
+```powershell
+./setup.ps1
+./build.ps1
+```
+
+Le script assemble `dist/Ondes-PS4.pkg` avec OpenOrbis 0.5.4 et PkgTool. L’identifiant est ONDE00001. Le paquet peut changer d’empreinte à chaque compilation. Pour recréer l’icône et l’atlas de texte et de pictogrammes, utiliser Python avec Pillow et lancer `python assets.py`. Les fichiers générés sont fournis.
+
+## Vérification
+
+```powershell
+./tests/run.ps1
+./tests/run.ps1 -Live
+```
+
+L’option `-Benchmark` compare le rendu d’une même image 720p vers une surface 1080p avec et sans copie intermédiaire. Chaque série comporte 100 images après échauffement. Les sommes de contrôle des pixels permettent de comparer les sorties. Ces mesures sur PC excluent le réseau, le décodage et le son.
+
+Les tests couvrent le chargement à la demande, le défilement des titres, la pause audio et vidéo, le volume, le changement de résolution décodée, le retour au direct, le dépassement de la fenêtre de lecture et les commandes de navigation. Le premier test vérifie les listes HLS, les dates, les marqueurs publicitaires, la sélection de qualité et le rejet des formats non pris en charge. Le scénario local présente une mire vidéo, simule une coupure, vérifie la reprise et compte les requêtes vers le segment publicitaire. L’option `-Live` lit brièvement un direct francophone et écrit les captures de l’accueil et du lecteur dans `build/home.bmp` et `build/live-menu.bmp`. Le test Windows utilise WinHTTP, FFmpeg 5.1.2 et les sorties virtuelles SDL. La version PS4 utilise les bibliothèques réseau de la console, SDL2 pour PS4 et FFmpeg 5.0. Les contrôles de paquet et les tests Windows ne valident pas le fonctionnement sur console.
+
+## Composants et références
+
+- [OpenOrbis 0.5.4](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/tag/v0.5.4) et [SDL2 pour PS4](https://github.com/OpenOrbis/SDL-PS4) pour la compilation, les entrées, l’affichage et l’audio.
+- [FFmpeg 5.0](https://ffmpeg.org/releases/ffmpeg-5.0.tar.xz), [zlib 1.3.1](https://zlib.net/fossils/zlib-1.3.1.tar.gz) et [bzip2 1.0.6](https://sourceware.org/pub/bzip2/bzip2-1.0.6.tar.gz) via les [ports PacBrew](https://github.com/PacBrew/ps4-openorbis-portlibs). Les sources de l’application et les scripts de liaison sont fournis pour permettre la recompilation.
+- [cJSON 1.7.19](https://github.com/DaveGamble/cJSON/tree/v1.7.19) et [Manrope](https://github.com/google/fonts/tree/main/ofl/manrope). Les notices sont dans `third_party`.
+- [Module Twitch de Streamlink](https://github.com/streamlink/streamlink/blob/master/src/streamlink/plugins/twitch.py) consulté pour les paramètres de lecture publique et les marqueurs HLS. La compatibilité avec cette interface web non officielle peut évoluer.
