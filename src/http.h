@@ -1,12 +1,20 @@
 #pragma once
 #define CLIENT_ID "kimne78kx3ncx6brgo4mv6wki5h1ko"
-#define AGENT "Mozilla/5.0 (PLAYSTATION 4 14.02) AppleWebKit/605.1.15 Ondes/1.30"
+#define AGENT "Mozilla/5.0 (PLAYSTATION 4 14.02) AppleWebKit/605.1.15 Ondes/1.40"
 typedef struct {uint8_t *data; int size,status;} Blob;
 static bool append(Blob *b,const void *buf,int n,int limit){
     if(n<=0 || n>limit-b->size) return false;
     void *p=realloc(b->data,(size_t)b->size+n+1);
     if(!p) return false;
     b->data=p;memcpy(b->data+b->size,buf,n);b->size+=n;b->data[b->size]=0;
+    return true;
+}
+static SDL_atomic_t cancelUpdate,percent;
+static bool receive_bytes(Blob *b,const void *buf,int n,int limit,FILE *dest){
+    if(!dest)return append(b,buf,n,limit);
+    if(n<=0||n>limit-b->size||fwrite(buf,1,n,dest)!=(size_t)n)return false;
+    b->size+=n;
+    SDL_AtomicSet(&percent,(int)((int64_t)b->size*100/limit));
     return true;
 }
 #ifdef _WIN32
@@ -33,7 +41,7 @@ static void end_net(void){
     if(ssl>=0) sceSslTerm(ssl);
     if(pool>=0) sceNetPoolDestroy(pool);
 }
-static Blob fetch(const char *url,const char *body,int limit){
+static Blob transfer(const char *url,const char *body,int limit,bool update,FILE *dest){
     Blob b={0}; int c=-1,r=-1,n;
     int t=sceHttpCreateTemplate(http,AGENT,ORBIS_HTTP_VERSION_1_1,1);
     if(t<0) return b;
@@ -41,6 +49,7 @@ static Blob fetch(const char *url,const char *body,int limit){
     sceHttpSetConnectTimeOut(t,6000000);
     sceHttpSetSendTimeOut(t,6000000);
     sceHttpSetRecvTimeOut(t,8000000);
+    if(dest)sceHttpSetAutoRedirect(t,1);
     c=sceHttpCreateConnectionWithURL(t,url,0);
     if(c<0) goto done;
     size_t len=body?strlen(body):0;
@@ -52,10 +61,10 @@ static Blob fetch(const char *url,const char *body,int limit){
     }
     if(sceHttpSendRequest(r,body,len)<0 || sceHttpGetStatusCode(r,&b.status)<0 || b.status!=200) goto done;
     uint8_t buf[32768];
-    while(!stopped()){
+    while(!(update?SDL_AtomicGet(&cancelUpdate):stopped())){
         n=sceHttpReadData(r,buf,sizeof buf);
         if(n==0) goto done;
-        if(!append(&b,buf,n,limit)) break;
+        if(!receive_bytes(&b,buf,n,limit,dest)) break;
     }
     free(b.data);b=(Blob){0};
 done:
@@ -65,3 +74,4 @@ done:
     return b;
 }
 #endif
+static Blob fetch(const char *url,const char *body,int limit){return transfer(url,body,limit,false,NULL);}

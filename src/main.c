@@ -13,10 +13,12 @@ static SDL_atomic_t cancel;
 static bool stopped(void){return SDL_AtomicGet(&cancel)!=0;}
 #include "twitch.h"
 #include "video.h"
+#include "update.h"
 #include "ui.h"
 
 static SDL_Thread *netThread,*videoThread;
 static bool playing,quitting,leaving,online;
+#include "stick.h"
 static bool recorded;
 static void join(void);
 static void refresh(void){
@@ -131,10 +133,18 @@ static void button(int b){
     if(b==3){section=nav=section==1?0:1;row=0;onRail=false;return;}
     if(b==12){onRail=!onRail;nav=section;return;}
     if(onRail){
-        if(b==13)nav=(nav+3)%4;
-        if(b==14)nav=(nav+1)%4;
+        if(b==13)nav=(nav+4)%5;
+        if(b==14)nav=(nav+1)%5;
         if(b==0||b==16){section=nav;row=0;onRail=false;}
         if(b==1)onRail=false;
+        return;
+    }
+    if(section==4){
+        int state=ustate();
+        if(b==1){onRail=true;nav=section;}
+        if(b==0&&state==U_READY)run_update(true);
+        else if(b==0&&state==U_FETCH)SDL_AtomicSet(&cancelUpdate,1);
+        else if(b==0||b==11)run_update(false);
         return;
     }
     if(b==11||((b==4||b==5)&&section==0)){
@@ -199,8 +209,30 @@ int main(int argc,char **argv){
 #ifdef _WIN32
     fixture=argc>1&&!strcmp(argv[1],"--fixture");
 #endif
+#ifdef _WIN32
+    if(argc>1&&!strcmp(argv[1],"--update-test")){
+        if(!init_net())return 11;
+        check_worker(NULL);
+        if(ustate()!=U_CURRENT&&ustate()!=U_READY&&ustate()!=U_SAVED)return 12;
+        section=4;home(SDL_GetTicks());SDL_SaveBMP(screen,"build/update.bmp");
+        printf("GitHub version %d / %d bytes\n",remote.number,remote.size);
+        update_state(U_READY);home(SDL_GetTicks());SDL_SaveBMP(screen,"build/update-ready.bmp");
+        update_state(U_FETCH);download_worker(NULL);
+        if(ustate()!=U_SAVED)return 13;
+        remote.hash[0]=remote.hash[0]=='0'?'1':'0';
+        if(verified(remote.path,&remote))return 14;
+        puts("Download OK, invalid hash rejected");return 0;
+    }
+#endif
     read_saved();online=init_net();refresh();
+    if(online
+#ifdef _WIN32
+        &&!fixture
+#endif
+    )run_update(false);
     Uint32 redraw=0;
+    int prevUpdate=-1;
+    bool wasLoading=true;
 #ifdef _WIN32
     int frames=0;Uint32 began=SDL_GetTicks();int result=1;
 #endif
@@ -215,6 +247,9 @@ int main(int argc,char **argv){
             }
         }
         Uint32 now=SDL_GetTicks();
+        int dir=read_stick(pad,now);
+        if(dir){button(dir);redraw=0;}
+        if(prevUpdate!=ustate()){prevUpdate=ustate();redraw=0;}
         bool dirty=false;
         if(leaving){
             status("Retour à l'accueil",now);SDL_UpdateWindowSurface(window);
@@ -228,8 +263,11 @@ int main(int argc,char **argv){
             if(now>=redraw){
                 request_visible_art();
                 bool loading=!SDL_AtomicGet(&networkDone);
-                home(now);dirty=true;
-                redraw=now+(scrolling?32:loading?85:section==1?220:350);
+                if(redraw&&scrolling&&!loading&&!wasLoading&&!onRail&&row<list_size()&&
+                   focusId==section*100+row&&(!until||now>until+350))advance_title(now);
+                else home(now);
+                wasLoading=loading;dirty=true;
+                redraw=now+(scrolling?23:loading?85:section==4&&ustate()==U_FETCH?100:section==1?220:350);
                 if(until>now&&until<redraw)redraw=until;
             }
         }else{
@@ -261,7 +299,10 @@ int main(int argc,char **argv){
 #endif
         SDL_Delay(playing?2:10);
     }
-    SDL_AtomicSet(&cancel,1);join();clear_player();end_net();
+    SDL_AtomicSet(&cancelUpdate,1);
+    SDL_AtomicSet(&cancel,1);join();clear_player();
+    if(updater)SDL_WaitThread(updater,NULL);
+    end_net();
     if(sound)SDL_CloseAudioDevice(sound);
     if(pad)SDL_JoystickClose(pad);
     forget_channels();SDL_DestroyMutex(lock);SDL_FreeSurface(atlas);SDL_FreeSurface(wall);SDL_DestroyWindow(window);SDL_Quit();

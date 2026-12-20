@@ -4,5 +4,6 @@
 /dist/*.zip
 /dist/*.png
 !/dist/Recherche.png
+!/dist/Mise-a-jour.png
 /.env
 /.env.*

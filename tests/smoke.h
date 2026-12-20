@@ -4,10 +4,17 @@ static Uint32 markTime;
 if(now-began>55000){fprintf(stderr,"Timeout in phase %d / %d frames\n",phase,frames);break;}
 if(!playing && SDL_AtomicGet(&networkDone)){
     CHECK_TEST(list_size()>0);
+    CHECK_TEST(!direction(3000,0,10)&&direction(29000,0,20)==16&&!direction(28000,0,100));
+    CHECK_TEST(direction(28000,0,400)==16&&!direction(0,0,430));
+    CHECK_TEST(direction(0,-26000,450)==13&&!direction(0,0,490));
+    button(12);button(13);button(0);CHECK_TEST(section==4);
+    button(12);button(14);button(0);CHECK_TEST(section==0);
     row=0;home(now);
     if(fixture){
         strcpy(channels[0].title,"Une longue émission avec des invités et des jeux en direct");
         home(now+2800);
+        CHECK_TEST(scrolling);
+        advance_title(now+2900);
         CHECK_TEST(scrolling);
         SDL_Rect clip;SDL_GetClipRect(screen,&clip);
         CHECK_TEST(clip.w==screen->w&&clip.h==screen->h);

@@ -27,13 +27,13 @@ static Blob simulate(const char *url,const char *body,int limit){
     append(&b,s,strlen(s),limit);return b;
 }
 static bool init_net(void){
-    session=WinHttpOpen(L"Mozilla/5.0 (PLAYSTATION 4 14.02) AppleWebKit/605.1.15 Ondes/1.30",WINHTTP_ACCESS_TYPE_NO_PROXY,NULL,NULL,0);
+    session=WinHttpOpen(L"Mozilla/5.0 (PLAYSTATION 4 14.02) AppleWebKit/605.1.15 Ondes/1.40",WINHTTP_ACCESS_TYPE_NO_PROXY,NULL,NULL,0);
     if(session) WinHttpSetTimeouts(session,4000,6000,6000,8000);
     return !!session;
 }
 static void end_net(void){if(session)WinHttpCloseHandle(session);}
-static Blob fetch(const char *url,const char *body,int limit){
-    if(fixture)return simulate(url,body,limit);
+static Blob transfer(const char *url,const char *body,int limit,bool update,FILE *dest){
+    if(fixture&&!update)return simulate(url,body,limit);
     Blob b={0}; WCHAR wide[8192],host[256];
     if(!MultiByteToWideChar(CP_UTF8,0,url,-1,wide,8192))return b;
     URL_COMPONENTS uc={0};uc.dwStructSize=sizeof uc;uc.dwHostNameLength=255;uc.lpszHostName=host;uc.dwUrlPathLength=(DWORD)-1;
@@ -46,10 +46,10 @@ static Blob fetch(const char *url,const char *body,int limit){
     if(r&&WinHttpSendRequest(r,body?L"Client-ID: kimne78kx3ncx6brgo4mv6wki5h1ko\r\nContent-Type: application/json\r\n":NULL,body?-1L:0,(void*)body,l,l,0)&&
         WinHttpReceiveResponse(r,NULL)&&WinHttpQueryHeaders(r,WINHTTP_QUERY_STATUS_CODE|WINHTTP_QUERY_FLAG_NUMBER,NULL,&b.status,&size,NULL)&&b.status==200){
         char buf[32768];
-        while(!stopped()){
+        while(!(update?SDL_AtomicGet(&cancelUpdate):stopped())){
             if(!WinHttpReadData(r,buf,sizeof buf,&n)){free(b.data);b=(Blob){0};break;}
             if(!n) break;
-            if(!append(&b,buf,n,limit)){free(b.data);b=(Blob){0};break;}
+            if(!receive_bytes(&b,buf,n,limit,dest)){free(b.data);b=(Blob){0};break;}
         }
     }
     if(r)WinHttpCloseHandle(r);

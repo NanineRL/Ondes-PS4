@@ -8,13 +8,25 @@ Lecteur indépendant de directs publics Twitch pour PlayStation 4 avec GoldHEN. 
 
 ## Installation
 
-Copie `Ondes-PS4.pkg` à la racine d’une clé USB exFAT ou FAT32. Ferme l’application si elle est ouverte et installe le fichier avec Package Installer dans GoldHEN. La version 1.30 utilise le même identifiant `ONDE00001` et le même fichier de favoris que les versions précédentes.
+Copie `Ondes-PS4.pkg` à la racine d’une clé USB exFAT ou FAT32. Ferme l’application si elle est ouverte et installe le fichier avec Package Installer dans GoldHEN. La version 1.40 utilise le même identifiant `ONDE00001` et le même fichier de favoris que les versions précédentes.
 
-La version 1.30 a été testée sous Windows avec des sorties virtuelles. Le paquet a passé les contrôles d’intégrité. L’installation et les performances de cette version sur PS4 14.02 restent à confirmer.
+La version 1.40 a été testée sous Windows avec des sorties virtuelles. Le paquet a passé les contrôles d’intégrité. L’installation et les performances de cette version sur PS4 14.02 restent à confirmer.
+
+## Mises à jour sans clé USB
+
+La version 1.30 ne peut pas récupérer la 1.40. Installe la 1.40 une première fois avec ta méthode habituelle.
+
+Dès la 1.40, Ondes recherche les versions stables sur GitHub au démarrage. Depuis l’accueil, appuie sur R3, choisis « Mise à jour » puis valide avec Croix. Si une version est disponible, appuie sur Croix pour la télécharger. Une seconde pression annule le téléchargement en cours.
+
+Attends la confirmation « PKG vérifié ». Ferme Ondes, sélectionne la source interne /data/pkg dans GoldHEN puis lance l’installation du fichier Ondes-vX.YY.pkg avec Package Installer. Cette étape reste manuelle.
+
+Il faut une version de [GoldHEN](https://github.com/GoldHEN/GoldHEN/releases) compatible avec cette source interne. Pour publier une mise à jour, utilise une version stable au format `vX.YY` et joins `Ondes-PS4.pkg`. Ondes contrôle la taille, l’identifiant et l’empreinte SHA-256 fournie par GitHub.
+
+![Écran de mise à jour](dist/Mise-a-jour.png)
 
 ## Regarder un direct
 
-L’accueil affiche les chaînes francophones ou mondiales par groupes de six. Triangle ouvre le clavier de recherche. Utilise le nom de la chaîne sans @, puis appuie sur OPTIONS. Le menu latéral donne accès aux favoris et aux chaînes récemment regardées.
+Le joystick gauche et les flèches permettent de parcourir les menus, la grille et le clavier. Maintiens une direction pour faire défiler les choix. L’accueil affiche les chaînes francophones ou mondiales par groupes de six. Triangle ouvre le clavier de recherche. Utilise le nom de la chaîne sans @, puis appuie sur OPTIONS. Le menu latéral donne accès aux favoris et aux chaînes récemment regardées.
 
 | Pendant le direct | Action |
 | --- | --- |
@@ -31,7 +43,9 @@ L’accueil affiche les chaînes francophones ou mondiales par groupes de six. T
 
 La lecture prend en charge les flux H.264 et AAC en MPEG-TS ou MP4 fragmenté. Le lecteur peut ignorer les publicités signalées dans la liste HLS. Une pause est possible pendant une coupure. Les promotions intégrées et les annonces sans marqueur peuvent rester visibles. Aucun abonnement Turbo n’est activé. L’interface de lecture utilisée est non officielle et peut changer.
 
-## Optimisations de la version 1.30
+## Optimisations
+
+Depuis la 1.40, quand un titre défile, Ondes ne redessine que la bande de texte concernée. La vérification des mises à jour se déroule en arrière-plan et le téléchargement écrit directement sur le disque.
 
 - Les images du catalogue sont chargées à la demande et conservées en mémoire pendant la navigation.
 - La conversion vidéo écrit directement dans la surface d’affichage. La pause conserve une référence vers la dernière image décodée.

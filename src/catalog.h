@@ -1,6 +1,6 @@
 #pragma once
-static const char *sections[]={"Accueil","Recherche","Favoris","Récents"};
-static const char *titles[]={"En direct","Rechercher une chaîne","Mes favoris","Derniers directs"};
+static const char *sections[]={"Accueil","Recherche","Favoris","Récents","Mise à jour"};
+static const char *titles[]={"En direct","Rechercher une chaîne","Mes favoris","Derniers directs","Mises à jour"};
 static Channel *lookup(const char *s){
     int n=SDL_AtomicGet(&countLive);
     for(int i=0;i<n;i++)if(!strcmp(channels[i].login,s))return &channels[i];
@@ -9,7 +9,7 @@ static Channel *lookup(const char *s){
 static void sidebar(void){
     brand();
     box(295,36,1,996,0x292a40);
-    for(int i=0;i<4;i++){
+    for(int i=0;i<5;i++){
         int y=255+i*97;
         bool active=onRail&&nav==i;
         Uint32 color=active?INK:section==i?MINT:GREY;
@@ -17,9 +17,16 @@ static void sidebar(void){
             rounded(34,y-36,232,72,19,active?MINT:0x20363e);
             if(!active)rounded(34,y-18,5,36,2,MINT);
         }
-        symbol((enum Symbol)i,76,y,32,color);
+        symbol(i==4?S_DOWN:(enum Symbol)i,76,y,32,color);
+        if(i==4)box(65,y+13,22,3,color);
         text(110,y-17,0,color,sections[i]);
     }
+    if(ustate()==U_READY||ustate()==U_SAVED||ustate()==U_FETCH){
+        rounded(48,696,200,43,16,0x263346);
+        dot(71,718,6,MINT);
+        text(89,704,4,MINT,ustate()==U_READY?"Disponible":ustate()==U_FETCH?"En cours":"Téléchargée");
+    }
+    text(55,125,4,LILAC,"PS4   /   v1.40");
     if(nsave){
         char n[8];snprintf(n,sizeof n,"%d",nsave);
         center(235,435,4,onRail&&nav==2?INK:GREY,n);
@@ -35,6 +42,7 @@ static void heading(void){
         rounded(world?1158:977,108,62,4,2,MINT);
         keycap(1292,81,"R1");
     }
+    if(section==4){text(1620,65,0,LILAC,"GitHub Releases");return;}
     char s[20];snprintf(s,sizeof s,"%dp",target);
     keycap(1554,81,"L2");symbol(S_SCREEN,1653,81,32,LILAC);
     text(1682,64,0,WHITE,s);keycap(1795,81,"R2");
@@ -84,7 +92,9 @@ static void card(int i,int x,int y,Uint32 now){
     bool focus=i==row&&!onRail;
     const int w=COVER_W,h=COVER_H;
     if(focus){
-        rounded(x-13,y-13,w+26,h+26,29,0x143035);
+        rounded(x-14,y-14,w+28,h+119,28,0x273148);
+        for(int k=0;k<76;k++)box(x-14,y+h+k,w+28,1,mix(0x173b40,0x273148,k*256/75));
+        rounded(x-13,y-13,w+26,h+26,29,0x145057);
         rounded(x-8,y-8,w+16,h+16,24,MINT);
         rounded(x-3,y-3,w+6,h+6,19,BG);
     }
@@ -157,6 +167,10 @@ static void footer(Uint32 now){
     if(now<until){
         symbol(S_CHECK,367,1005,32,MINT);text(403,988,0,WHITE,message);return;
     }
+    if(section==4&&!onRail){
+        int pos=control(342,1005,S_CROSS,NULL,ustate()==U_FETCH?"Annuler":ustate()==U_READY?"Télécharger":"Vérifier");
+        control(pos,1005,S_CIRCLE,NULL,"Menu");return;
+    }
     int x=control(342,1005,S_CROSS,NULL,onRail?"Ouvrir":section==1?"Saisir":"Regarder");
     x=control(x,1005,S_CIRCLE,NULL,onRail?"Retour":section==1?"Effacer":"Menu");
     if(!onRail)x=control(x,1005,S_BOX,NULL,"Favori");
@@ -173,12 +187,56 @@ static void footer(Uint32 now){
         }
     }
 }
+static void update_view(Uint32 now){
+    int state=ustate();
+    bool available=state==U_READY||state==U_FETCH||state==U_SAVED;
+    char title[100]="Recherche sur GitHub...";
+    if(available)snprintf(title,sizeof title,"Ondes %d.%02d",remote.number/100,remote.number%100);
+    if(state==U_CURRENT)strcpy(title,"Ondes est à jour");
+    if(state==U_ERROR||state==U_IDLE)strcpy(title,"Vérification indisponible");
+    rounded(362,214,1458,576,38,0x343556);
+    rounded(364,216,1454,572,36,0x17192d);
+    for(int i=0;i<3;i++)dot(602,489,162-31*i,i==0?0x232241:i==1?0x322c58:0x15172a);
+    waveform(539,489,18,state==U_FETCH||state==U_CHECK?now:0);
+    text(845,286,0,LILAC,"VERSION INSTALLÉE    1.40");
+    text(841,351,2,WHITE,title);
+    char detail[180]="La vérification se fait aussi au démarrage.";
+    if(state==U_READY)snprintf(detail,sizeof detail,"Nouvelle version disponible    ·    %.1f Mio",remote.size/1048576.0);
+    if(state==U_ERROR)snprintf(detail,sizeof detail,"%s",updateError);
+    if(state==U_FETCH)snprintf(detail,sizeof detail,"Téléchargement    %d %%",SDL_AtomicGet(&percent));
+    if(state==U_SAVED)snprintf(detail,sizeof detail,"PKG vérifié    ·    %s",remote.path);
+    text(845,451,0,GREY,detail);
+    if(state==U_FETCH){
+        rounded(845,518,827,9,4,LINE);
+        rounded(845,518,827*SDL_AtomicGet(&percent)/100,9,4,MINT);
+    }
+    if(state==U_SAVED){
+        text(845,530,0,WHITE,"Ferme Ondes, puis ouvre Package Installer dans GoldHEN.");
+        text(845,574,0,WHITE,"Choisis la source interne /data/pkg et installe le fichier.");
+    }else if(state!=U_CHECK){
+        rounded(845,596,436,85,24,onRail?LINE:MINT);
+        symbol(S_CROSS,894,639,32,onRail?WHITE:INK);
+        text(937,619,1,onRail?WHITE:INK,state==U_FETCH?"Annuler":state==U_READY?"Télécharger":"Vérifier à nouveau");
+    }
+    text(367,844,0,GREY,"Source    github.com/mohammedamine18000-cpu/Ondes-PS4");
+}
+// A moving title only touches its own strip. Keep the six images in place.
+static void advance_title(Uint32 now){
+    int x=342+row%3*514+79,y=160+row%6/3*405+285;
+    for(int k=0;k<41;k++)
+        box(x-1,y+k,COVER_W-78,1,mix(0x173b40,0x273148,(15+k)*256/75));
+    const char *login=current();
+    Channel *ch=lookup(login);
+    scrolling=false;
+    card_title(x,y,ch?ch->title:login,login,true,now);
+}
 static void home(Uint32 now){
     int next=onRail?-1:section*100+row;
     if(next!=focusId){focusSince=now;focusId=next;}
     scrolling=false;
     backdrop();sidebar();heading();
-    if(section==1)keyboard(now);
+    if(section==4)update_view(now);
+    else if(section==1)keyboard(now);
     else if(!list_size())empty_page(now);
     else for(int i=0;i<6&&row/6*6+i<list_size();i++)
         card(row/6*6+i,342+i%3*514,160+i/3*405,now);

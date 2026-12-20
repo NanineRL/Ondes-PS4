@@ -74,7 +74,7 @@ static void backdrop(void){
         wall=SDL_CreateRGBSurfaceWithFormat(0,1920,1080,32,screen->format->format);
         if(!wall){box(0,0,1920,1080,BG);return;}
         SDL_SetSurfaceBlendMode(wall,SDL_BLENDMODE_NONE);
-        const Uint32 base=rgb(BG),violet=rgb(0x302452),sea=rgb(0x12313a),deep=rgb(0x141629);
+        const Uint32 base=rgb(BG),violet=rgb(0x492a75),sea=rgb(0x104a50),deep=rgb(0x191732);
         for(int y=0;y<1080;y++){
             Uint32 *p=pixel(wall,0,y);
             for(int x=0;x<1920;x++){
@@ -90,8 +90,8 @@ static void backdrop(void){
         for(int j=0;j<21;j++){
             Uint32 c=mix(rgb(0x8462ea),rgb(0x50e4d7),j*12);
             for(int x=0;x<296;x++){
-                float h=787+j*3.1f+46*sinf(x*.019f+j*.094f)+18*sinf(x*.009f-j*.12f);
-                int y=(int)h,alpha=(int)((1-abs(x-144)/177.0f)*(130-j*3));
+                float h=822+j*3.1f+46*sinf(x*.019f+j*.094f)+18*sinf(x*.009f-j*.12f);
+                int y=(int)h,alpha=(int)((1-abs(x-144)/177.0f)*(192-j*4));
                 for(int k=0;k<2;k++){
                     Uint32 *p=pixel(wall,x,y+k);
                     *p=0xff000000|mix(*p,c,(int)(alpha*(k?h-y:1-h+y)));

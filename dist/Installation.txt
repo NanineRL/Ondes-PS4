@@ -1,15 +1,22 @@
-ONDES 1.30   •   LECTEUR TWITCH POUR PS4
+ONDES 1.40   •   LECTEUR TWITCH POUR PS4
 Application homebrew indépendante pour les directs publics
 
 INSTALLATION ET MISE À JOUR
 1. Ferme Ondes. Copie le nouveau fichier Ondes-PS4.pkg à la racine d’une clé USB exFAT ou FAT32.
-2. Sur ta PS4 avec GoldHEN déjà actif, ouvre Debug Settings puis Package Installer. Sélectionne le fichier de la version 1.30.
-3. Lance « Ondes - Twitch » sur la PS4 connectée à Internet. Tu peux éteindre le PC. La version 1.30 garde le même identifiant et relit les favoris dans /data/ondes-favoris.txt.
+2. Sur ta PS4 avec GoldHEN déjà actif, ouvre Debug Settings puis Package Installer. Sélectionne le fichier de la version 1.40.
+3. Lance « Ondes - Twitch » sur la PS4 connectée à Internet. Tu peux éteindre le PC. La version 1.40 garde le même identifiant et relit les favoris dans /data/ondes-favoris.txt.
+
+MISES À JOUR SANS CLÉ USB
+La version 1.30 ne peut pas récupérer la 1.40. Installe la 1.40 une première fois avec ta méthode habituelle.
+
+Dès la 1.40, Ondes recherche les versions stables sur GitHub au démarrage. Depuis l’accueil, appuie sur R3, choisis « Mise à jour » puis valide avec Croix. Si une version est disponible, appuie sur Croix pour la télécharger. Une seconde pression annule le téléchargement en cours.
+
+Attends la confirmation « PKG vérifié ». Ferme Ondes, sélectionne la source interne /data/pkg dans GoldHEN puis lance l’installation du fichier Ondes-vX.YY.pkg avec Package Installer. Cette étape reste manuelle.
 
 ACCUEIL
-• Déplace-toi sur les vignettes avec les flèches. La vignette sélectionnée est encadrée de vert menthe. Les titres longs défilent après une courte pause. Croix lance un direct.
+• Déplace-toi sur les vignettes avec le joystick gauche ou les flèches. La vignette sélectionnée est encadrée de vert menthe. Les titres longs défilent après une courte pause. Croix lance un direct.
 • L1 ou R1 bascule entre le catalogue francophone et le catalogue mondial. L3 actualise les directs.
-• R3 ou Rond ouvre le menu latéral. Choisis Accueil, Recherche, Favoris ou Récents. Les chaînes récentes restent en mémoire pendant la session.
+• R3 ou Rond ouvre le menu latéral. Choisis Accueil, Recherche, Favoris, Récents ou Mise à jour. Les chaînes récentes restent en mémoire pendant la session.
 • Triangle ouvre le clavier de recherche. Saisis l’identifiant Twitch sans @ avec Croix. Rond efface une lettre. OPTIONS lance la chaîne.
 • Carré ajoute ou retire un favori. Tu peux garder jusqu’à 24 chaînes.
 • L2 et R2 règlent la qualité souhaitée avant la lecture. Le lecteur commence en 480p par défaut. Il choisit une qualité compatible disponible si la chaîne ne propose pas la résolution demandée.
@@ -33,4 +40,4 @@ VÉRIFICATIONS
 Le paquet a passé 28 contrôles de PkgTool. La version Windows du lecteur a chargé les 6 vignettes et 6 portraits de la première page, récupéré la page suivante à la demande et changé de 480p à 360p sur un direct. Tests avec sorties audio et vidéo virtuelles. Pause, reprise, navigation dans la mémoire, qualité et filtrage ont également été vérifiés avec une vidéo de test. L’installation et les performances de cette nouvelle version sur PS4 14.02 restent à vérifier.
 
 Identifiant du paquet   ONDE00001
-SHA-256   F67DD9AA8E31A6F2ACB7523A23A6709BB89E09F95C8F47D9C690011ED2C95E04
+SHA-256   17CA6B492E4186CA7BDD520B5E213F519F1E7F8BA97865B13C1939C1F8356793

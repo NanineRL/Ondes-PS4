@@ -16,7 +16,7 @@ Copy-Item "$ff/bin/*.dll" build
 $env:SDL_VIDEODRIVER='dummy'
 $env:SDL_AUDIODRIVER='dummy'
 ./build/test.exe --fixture
-if($Live){./build/test.exe}
+if($Live){./build/test.exe; ./build/test.exe --update-test}
 if($Benchmark){
     foreach($mode in 'copy','direct'){
         $extra=if($mode -eq 'copy'){'-DBASELINE'}else{'-DDIRECT'}
