@@ -8,7 +8,24 @@ Lecteur indépendant de directs publics Twitch pour PlayStation 4 avec GoldHEN. 
 
 ## Installation
 
-Copie `Ondes-PS4.pkg` à la racine d’une clé USB exFAT ou FAT32. Ferme l’application si elle est ouverte et installe le fichier avec Package Installer dans GoldHEN. La version 1.51 utilise le même identifiant `ONDE00001` et le même fichier de favoris que les versions précédentes.
+**La clé USB est facultative, même pour la première installation.** Télécharge le [dernier PKG](https://github.com/NanineRL/Ondes-PS4/releases/latest/download/Ondes-PS4.pkg) sur ton ordinateur, puis choisis la méthode qui te convient. Ferme Ondes si l’application est ouverte.
+
+### Avec FileZilla, sans clé USB
+
+1. Connecte ton ordinateur et ta PS4 au même réseau local de confiance.
+2. Sur la PS4, active le serveur FTP de [GoldHEN](https://github.com/GoldHEN/GoldHEN) et relève l’adresse IP de la console.
+3. Sur l’ordinateur, ouvre [FileZilla Client](https://filezilla-project.org/). Dans la barre de connexion rapide, saisis l’adresse IP de la PS4 dans **Hôte** et `2121` dans **Port**. Laisse les champs d’identifiant et de mot de passe vides, puis clique sur **Connexion rapide**.
+4. Dans le panneau de droite, ouvre `/data/pkg`. Si nécessaire, crée le dossier `pkg` dans `/data`. Fais glisser `Ondes-PS4.pkg` du panneau de gauche vers ce dossier.
+5. Attends la fin du transfert, déconnecte FileZilla et désactive le serveur FTP sur la PS4.
+6. Dans GoldHEN, sélectionne la source interne `/data/pkg`, ouvre **Package Installer** et choisis `Ondes-PS4.pkg` pour l’installer.
+
+### Avec une clé USB
+
+Copie `Ondes-PS4.pkg` à la racine d’une clé USB exFAT ou FAT32. Branche-la sur la PS4, sélectionne la source USB dans GoldHEN et installe le fichier avec **Package Installer**.
+
+## Compatibilité
+
+La version 1.51 utilise le même identifiant `ONDE00001` et le même fichier de favoris que les versions précédentes.
 
 La version 1.51 a été testée sous Windows avec des sorties virtuelles. Le paquet a passé les contrôles d’intégrité. L’installation et les performances de cette version sur PS4 14.02 restent à confirmer.
 
