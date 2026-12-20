@@ -218,7 +218,7 @@ static void update_view(Uint32 now){
         symbol(S_CROSS,894,639,32,onRail?WHITE:INK);
         text(937,619,1,onRail?WHITE:INK,state==U_FETCH?"Annuler":state==U_READY?"Télécharger":"Vérifier à nouveau");
     }
-    text(367,844,0,GREY,"Source    github.com/mohammedamine18000-cpu/Ondes-PS4");
+    text(367,844,0,GREY,"Source    github.com/NanineRL/Ondes-PS4");
 }
 // A moving title only touches its own strip. Keep the six images in place.
 static void advance_title(Uint32 now){

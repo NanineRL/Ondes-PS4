@@ -4,7 +4,7 @@
 
 Lecteur indépendant de directs publics Twitch pour PlayStation 4 avec GoldHEN. L’application fonctionne sur la console, sans PC ni connexion à un compte Twitch.
 
-**[Télécharger le PKG](https://github.com/mohammedamine18000-cpu/Ondes-PS4/releases/latest/download/Ondes-PS4.pkg)** · [Guide d’installation](dist/Installation.txt) · [Toutes les versions](https://github.com/mohammedamine18000-cpu/Ondes-PS4/releases)
+**[Télécharger le PKG](https://github.com/NanineRL/Ondes-PS4/releases/latest/download/Ondes-PS4.pkg)** · [Guide d’installation](dist/Installation.txt) · [Toutes les versions](https://github.com/NanineRL/Ondes-PS4/releases)
 
 ## Installation
 

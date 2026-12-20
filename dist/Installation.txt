@@ -40,4 +40,4 @@ VÉRIFICATIONS
 Le paquet a passé 28 contrôles de PkgTool. La version Windows du lecteur a chargé les 6 vignettes et 6 portraits de la première page, récupéré la page suivante à la demande et changé de 480p à 360p sur un direct. Tests avec sorties audio et vidéo virtuelles. Pause, reprise, navigation dans la mémoire, qualité et filtrage ont également été vérifiés avec une vidéo de test. L’installation et les performances de cette nouvelle version sur PS4 14.02 restent à vérifier.
 
 Identifiant du paquet   ONDE00001
-SHA-256   17CA6B492E4186CA7BDD520B5E213F519F1E7F8BA97865B13C1939C1F8356793
+SHA-256   2F132EBB73A2A27A0C904059799C8A3947062EC9E5A8944F7B5856A259E6E96D
