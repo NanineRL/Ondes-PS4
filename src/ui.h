@@ -32,21 +32,21 @@ static void read_saved(void){
     fclose(f);
 }
 static void toggle(const char *s){
-    if(!valid_name(s)){notice("Choisis une chaîne ou saisis son nom");return;}
+    if(!valid_name(s)){notice(TR("Choose a channel or enter its name","Choisis une chaîne ou saisis son nom"));return;}
     int i=saved_at(s);
     if(i<0){
-        if(nsave>=24){notice("Tes 24 favoris sont déjà utilisés");return;}
-        strcpy(saved[nsave++],s);notice("Chaîne ajoutée aux favoris");
+        if(nsave>=24){notice(TR("All 24 favorite slots are full","Tes 24 favoris sont déjà utilisés"));return;}
+        strcpy(saved[nsave++],s);notice(TR("Added to favorites","Chaîne ajoutée aux favoris"));
     }else{
         nsave--;if(i<nsave)memmove(saved[i],saved[i+1],(nsave-i)*sizeof saved[0]);
-        notice("Chaîne retirée des favoris");
+        notice(TR("Removed from favorites","Chaîne retirée des favoris"));
     }
     if(section==2&&row>=nsave)row=nsave?nsave-1:0;
     if(section==2&&!nsave)onRail=true;
     FILE *f=fopen(SAVE,"wb");
-    if(!f){notice("Favoris en mémoire uniquement");return;}
+    if(!f){notice(TR("Favorites saved for this session only","Favoris en mémoire uniquement"));return;}
     for(i=0;i<nsave;i++)fprintf(f,"%s\n",saved[i]);
-    if(fclose(f))notice("Échec de l'enregistrement");
+    if(fclose(f))notice(TR("Could not save favorites","Échec de l'enregistrement"));
 }
 static bool load_font(void){
     FILE *f=fopen(ROOT "assets/font.bin","rb");if(!f)return false;

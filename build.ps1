@@ -28,7 +28,7 @@ try{
         $v=if($k -eq 'APP_TYPE'){1}else{0}
         PkgTool.Core.exe sfo_setentry $sfo $k --type Integer --maxsize 4 --value $v
     }
-    $entries=@{APP_VER=@(8,'01.51');VERSION=@(8,'01.51');CATEGORY=@(4,'gd');CONTENT_ID=@(48,$contentID);TITLE=@(128,'Ondes - Twitch');TITLE_ID=@(12,$titleID)}
+    $entries=@{APP_VER=@(8,'01.52');VERSION=@(8,'01.52');CATEGORY=@(4,'gd');CONTENT_ID=@(48,$contentID);TITLE=@(128,'Ondes - Twitch');TITLE_ID=@(12,$titleID)}
     foreach($k in $entries.Keys){
         PkgTool.Core.exe sfo_setentry $sfo $k --type Utf8 --maxsize $entries[$k][0] --value $entries[$k][1]
     }

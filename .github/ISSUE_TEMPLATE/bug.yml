@@ -1,0 +1,26 @@
+name: Report a bug
+description: Tell us what went wrong in Ondes on PS4.
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Which version of Ondes are you using?
+    validations:
+      required: true
+  - type: input
+    id: console
+    attributes:
+      label: PS4 model, firmware and GoldHEN version
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce the problem?
+      description: Include the screen and controller buttons you used.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what did you expect?
+    validations:
+      required: true

@@ -26,7 +26,7 @@ static void quality_panel(int requestedHeight){
     rounded(x,y,510,h,28,0x53566b);
     rounded(x+2,y+2,506,h-4,26,0x111320);
     symbol(S_SCREEN,x+53,y+54,32,LILAC);
-    text(x+88,y+33,1,WHITE,"Qualité vidéo");
+    text(x+88,y+33,1,WHITE,TR("Video quality","Qualité vidéo"));
     for(int i=0;i<n;i++){
         int yy=y+92+i*step,cy=yy+(step-6)/2;
         if(i==pick)rounded(x+22,yy,466,step-6,14,MINT);
@@ -37,7 +37,7 @@ static void quality_panel(int requestedHeight){
     }
     box(x+29,y+h-64,452,1,LINE);
     symbol(S_CROSS,x+54,y+h-35,24,0x92beff);
-    text(x+79,y+h-49,4,GREY,"Appliquer et revenir au direct");
+    text(x+79,y+h-49,4,GREY,TR("Apply and return to live","Appliquer et revenir au direct"));
 }
 static void overlay(Uint32 now){
     shade();
@@ -56,12 +56,12 @@ static void overlay(Uint32 now){
     }else live_badge(85,713);
     snprintf(info,sizeof info,"%dp",h);
     text(225,715,0,WHITE,info);
-    if(paused)text(345,715,0,MINT,"En pause");
+    if(paused)text(345,715,0,MINT,TR("Paused","En pause"));
     portrait(118,815,selected,ch);
     fit(174,768,970,2,WHITE,ch?ch->display:selected,selected);
-    if(req&&req!=SDL_AtomicGet(&quality))snprintf(info,sizeof info,"Passage en %dp...",req);
+    if(req&&req!=SDL_AtomicGet(&quality))snprintf(info,sizeof info,TR("Switching to %dp...","Passage en %dp..."),req);
     else if(now<until)snprintf(info,sizeof info,"%s",message);
-    else snprintf(info,sizeof info,"%s%s",ch?ch->game:"Twitch",saved_at(selected)>=0?"   ·   En favoris":"");
+    else snprintf(info,sizeof info,"%s%s",ch?ch->game:"Twitch",saved_at(selected)>=0?TR("   ·   Favorite","   ·   En favoris"):"");
     fit(175,833,950,0,0xe2e1f3,info,"Twitch");
     bool silent=!sound||SDL_AtomicGet(&muted)||vol==0;
     symbol(silent?S_MUTE:S_SOUND,1485,831,40,WHITE);
@@ -72,14 +72,14 @@ static void overlay(Uint32 now){
     rounded(90,900,1740,8,4,0x63657c);
     for(int i=0;i<length;i+=6)box(90+i,900,length-i<6?length-i:6,8,mix(0x9875ff,MINT,i*256/1740));
     dot(90+length,904,12,WHITE);
-    int x=control(85,983,S_CROSS,NULL,paused?"Reprendre":"Pause");
-    x=control(x,983,0,"OPTIONS","Qualité");
+    int x=control(85,983,S_CROSS,NULL,paused?TR("Resume","Reprendre"):"Pause");
+    x=control(x,983,0,"OPTIONS",TR("Quality","Qualité"));
     x=control(x,983,S_LEFT_RIGHT,NULL,"10 s");
     x=control(x,983,S_UP_DOWN,NULL,"Volume");
-    x=control(x,983,0,"R2","Direct");
-    x=control(x,983,S_TRIANGLE,NULL,"Son");
-    x=control(x,983,S_BOX,NULL,"Favori");
-    control(x,983,S_CIRCLE,NULL,"Retour");
+    x=control(x,983,0,"R2",TR("Live","Direct"));
+    x=control(x,983,S_TRIANGLE,NULL,TR("Sound","Son"));
+    x=control(x,983,S_BOX,NULL,TR("Favorite","Favori"));
+    control(x,983,S_CIRCLE,NULL,TR("Back","Retour"));
     if(qualityMenu)quality_panel(req);
 }
 static void status(const char *s,Uint32 now){
@@ -89,6 +89,6 @@ static void status(const char *s,Uint32 now){
     else symbol(S_SCREEN,960,374,56,LILAC);
     center(960,467,1,LILAC,selected);
     center(960,538,2,WHITE,s);
-    if(!error&&SDL_AtomicGet(&adBreak))center(960,632,0,GREY,"Le direct reprendra automatiquement");
-    control(810,985,S_CIRCLE,NULL,"Retour aux chaînes");
+    if(!error&&SDL_AtomicGet(&adBreak))center(960,632,0,GREY,TR("Playback will resume automatically","Le direct reprendra automatiquement"));
+    control(810,985,S_CIRCLE,NULL,TR("Back to channels","Retour aux chaînes"));
 }

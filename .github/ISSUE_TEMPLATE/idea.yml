@@ -1,0 +1,10 @@
+name: Suggest a feature
+description: Suggest an improvement for Ondes on PS4.
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do with your controller?
+      description: A short example is enough.
+    validations:
+      required: true

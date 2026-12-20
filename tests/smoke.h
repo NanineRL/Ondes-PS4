@@ -7,9 +7,18 @@ if(!playing && SDL_AtomicGet(&networkDone)){
     CHECK_TEST(!direction(3000,0,10)&&direction(29000,0,20)==16&&!direction(28000,0,100));
     CHECK_TEST(direction(28000,0,400)==16&&!direction(0,0,430));
     CHECK_TEST(direction(0,-26000,450)==13&&!direction(0,0,490));
+    settingsPath="build/test-settings.txt";
+    button(12);button(13);button(0);CHECK_TEST(section==6);
+    button(16);button(14);button(16);CHECK_TEST(preferredHome==1&&target==720);
+    preferredHome=preferredQuality=0;load_settings();CHECK_TEST(preferredHome==1&&preferredQuality==2);
+    home(now);SDL_SaveBMP(screen,"build/settings.bmp");
+    button(14);button(0);CHECK_TEST(SDL_AtomicGet(&french));
+    SDL_AtomicSet(&french,0);load_settings();CHECK_TEST(SDL_AtomicGet(&french));
+    button(0);button(13);CHECK_TEST(!SDL_AtomicGet(&french));
+    button(15);button(13);button(15);remove(settingsPath);
     button(12);button(13);button(0);CHECK_TEST(section==5);
     button(12);button(13);button(0);CHECK_TEST(section==4);
-    button(12);button(14);button(14);button(0);CHECK_TEST(section==0);
+    button(12);button(14);button(14);button(14);button(0);CHECK_TEST(section==0);
     row=0;home(now);
     if(fixture){
         strcpy(channels[0].title,"Une longue émission avec des invités et des jeux en direct");

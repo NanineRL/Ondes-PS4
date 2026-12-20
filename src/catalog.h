@@ -1,15 +1,14 @@
 #pragma once
-static const char *sections[]={"Accueil","Recherche","Favoris","Récents","Mise à jour","Compte"};
-static const char *titles[]={"En direct","Rechercher une chaîne","Mes favoris","Derniers directs","Mises à jour","Compte Twitch"};
 static Channel *lookup(const char *s){
     int n=SDL_AtomicGet(&countLive);
     for(int i=0;i<n;i++)if(!strcmp(channels[i].login,s))return &channels[i];
     return NULL;
 }
 static void sidebar(void){
+    const char *sections[]={TR("Home","Accueil"),TR("Search","Recherche"),TR("Favorites","Favoris"),TR("Recent","Récents"),TR("Update","Mise à jour"),TR("Account","Compte"),TR("Settings","Réglages")};
     brand();
     box(295,36,1,996,0x292a40);
-    for(int i=0;i<6;i++){
+    for(int i=0;i<7;i++){
         int y=255+i*97;
         bool active=onRail&&nav==i;
         Uint32 color=active?INK:section==i?MINT:GREY;
@@ -17,17 +16,18 @@ static void sidebar(void){
             rounded(34,y-36,232,72,19,active?MINT:0x20363e);
             if(!active)rounded(34,y-18,5,36,2,MINT);
         }
-        if(i==5){dot(76,y-8,8,color);rounded(62,y+3,28,12,6,color);}
+        if(i==6){for(int j=0;j<3;j++){box(60,y-10+j*10,32,3,color);dot(66+(j%2)*17,y-9+j*10,4,color);}}
+        else if(i==5){dot(76,y-8,8,color);rounded(62,y+3,28,12,6,color);}
         else symbol(i==4?S_DOWN:(enum Symbol)i,76,y,32,color);
         if(i==4)box(65,y+13,22,3,color);
         text(110,y-17,0,color,sections[i]);
     }
     if(ustate()==U_READY||ustate()==U_SAVED||ustate()==U_FETCH){
-        rounded(48,791,200,43,16,0x263346);
-        dot(71,813,6,MINT);
-        text(89,799,4,MINT,ustate()==U_READY?"Disponible":ustate()==U_FETCH?"En cours":"Téléchargée");
+        rounded(48,891,200,43,16,0x263346);
+        dot(71,913,6,MINT);
+        text(89,899,4,MINT,ustate()==U_READY?TR("Available","Disponible"):ustate()==U_FETCH?TR("Downloading","En cours"):TR("Downloaded","Téléchargée"));
     }
-    text(55,125,4,LILAC,"PS4   /   v1.51");
+    text(55,125,4,LILAC,"PS4   /   v1.52");
     if(nsave){
         char n[8];snprintf(n,sizeof n,"%d",nsave);
         center(235,435,4,onRail&&nav==2?INK:GREY,n);
@@ -35,17 +35,19 @@ static void sidebar(void){
     keycap(67,1005,"R3");text(139,988,0,GREY,"Menu");
 }
 static void heading(void){
+    const char *titles[]={TR("Live now","En direct"),TR("Find a channel","Rechercher une chaîne"),TR("My favorites","Mes favoris"),TR("Recently watched","Derniers directs"),TR("Updates","Mises à jour"),TR("Twitch account","Compte Twitch"),TR("Settings","Réglages")};
     text(342,49,2,WHITE,titles[section]);
-    if(section==5){text(1510,65,0,LILAC,"Twitch   /   Connexion");return;}
+    if(section==6)return;
+    if(section==5){text(1510,65,0,LILAC,TR("Twitch   /   Sign in","Twitch   /   Connexion"));return;}
     if(section==0&&auth()==SIGNED_IN){
-        const char *names[]={"Français","Monde","Suivis","Pour toi"};
+        const char *names[]={TR("French","Français"),TR("Global","Monde"),TR("Following","Suivis"),TR("For you","Pour toi")};
         keycap(739,81,"L1");
         for(int i=0;i<4;i++)center(860+i*151,63,0,feed==i?WHITE:GREY,names[i]);
         rounded(829+feed*151,108,62,4,2,MINT);keycap(1441,81,"R1");
     }else if(section==0){
         keycap(843,81,"L1");
-        center(1008,63,0,world?GREY:WHITE,"En français");
-        center(1189,63,0,world?WHITE:GREY,"Monde");
+        center(1008,63,0,world?GREY:WHITE,TR("French","En français"));
+        center(1189,63,0,world?WHITE:GREY,TR("Global","Monde"));
         rounded(world?1158:977,108,62,4,2,MINT);
         keycap(1292,81,"R1");
     }
@@ -64,7 +66,7 @@ static void portrait(int x,int y,const char *login,Channel *ch){
     dot(x,y,AVATAR/2,colors[(unsigned)login[0]%5]);center(x,y-20,1,WHITE,initial);
 }
 static void live_badge(int x,int y){
-    rounded(x,y,117,36,10,RED);dot(x+17,y+18,5,WHITE);text(x+31,y+4,4,WHITE,"DIRECT");
+    rounded(x,y,117,36,10,RED);dot(x+17,y+18,5,WHITE);text(x+31,y+4,4,WHITE,TR("LIVE","DIRECT"));
 }
 // Hold the start and end of the selected title. Only this line moves.
 static Uint32 focusSince;
@@ -134,14 +136,14 @@ static void card(int i,int x,int y,Uint32 now){
             dot(x+95+len,y+345,3,0x72738d);
             fit(x+111+len,y+327,w-112-len,0,GREY,ch->game,"Twitch");
         }else fit(x+79,y+327,w-80,0,focus?MINT:LILAC,display,login);
-    }else text(x+79,y+327,0,GREY,"Ouvrir la chaîne");
+    }else text(x+79,y+327,0,GREY,TR("Open channel","Ouvrir la chaîne"));
 }
 static void keyboard(Uint32 now){
     const char *value=input;
     int x=391,y=193;
     rounded(x,y,1406,111,25,LINE);rounded(x+2,y+2,1402,107,23,0x1a1b2c);
     symbol(S_FIND,x+52,y+55,40,MINT);
-    fit(x+100,y+34,1160,1,*value?WHITE:GREY,*value?value:"Identifiant Twitch sans @","");
+    fit(x+100,y+34,1160,1,*value?WHITE:GREY,*value?value:TR("Twitch username without @","Identifiant Twitch sans @"),"");
     if(*input&&!onRail&&now%1100<650)box(x+106+width(1,input),y+37,3,36,MINT);
     char n[12];snprintf(n,sizeof n,"%d / %d",(int)strlen(value),25);
     text(x+1292,y+38,0,GREY,n);
@@ -154,8 +156,8 @@ static void keyboard(Uint32 now){
         rounded(cx,cy,160,90,18,paper);
         char key[2]={i<37?keys[i]:0,0};
         if(i==37)symbol(S_ERASE,cx+80,cy+45,40,ink);
-        else if(i==39){text(cx+33,cy+24,1,ink,"Lire");symbol(S_GO,cx+111,cy+45,32,ink);}
-        else center(cx+80,cy+24,1,ink,i==38?"Vider":key);
+        else if(i==39){text(cx+33,cy+24,1,ink,TR("Play","Lire"));symbol(S_GO,cx+111,cy+45,32,ink);}
+        else center(cx+80,cy+24,1,ink,i==38?TR("Clear","Vider"):key);
     }
 }
 static void empty_page(Uint32 now){
@@ -165,39 +167,43 @@ static void empty_page(Uint32 now){
     else{
         dot(x,435,70,0x292344);symbol(section==2?S_HEART:section==3?S_HISTORY:S_SCREEN,x,435,56,LILAC);
     }
-    center(x,545,1,WHITE,section==2?"Aucun favori":section==3?"Aucune chaîne récente":loading?"Chargement des directs...":problem);
-    if(section==2)center(x,603,0,GREY,"Appuie sur Carré pour garder une chaîne ici.");
-    if(section==3)center(x,603,0,GREY,"Tu retrouveras ici les chaînes regardées pendant cette session.");
-    if(!section&&!loading)center(x,603,0,GREY,"Appuie sur L3 pour réessayer.");
+    center(x,545,1,WHITE,section==2?TR("No favorites yet","Aucun favori"):section==3?TR("No recent channels","Aucune chaîne récente"):loading?TR("Loading streams...","Chargement des directs..."):problem);
+    if(section==2)center(x,603,0,GREY,TR("Press Square to save a channel here.","Appuie sur Carré pour garder une chaîne ici."));
+    if(section==3)center(x,603,0,GREY,TR("Channels you watch during this session appear here.","Tu retrouveras ici les chaînes regardées pendant cette session."));
+    if(!section&&!loading)center(x,603,0,GREY,TR("Press L3 to try again.","Appuie sur L3 pour réessayer."));
 }
 static void footer(Uint32 now){
     box(342,957,1510,1,0x343448);
     if(now<until){
         symbol(S_CHECK,367,1005,32,MINT);text(403,988,0,WHITE,message);return;
     }
+    if(section==6&&!onRail){
+        int p=control(342,1005,S_CROSS,NULL,TR("Change","Changer"));
+        control(p,1005,S_CIRCLE,NULL,"Menu");return;
+    }
     if(section==5&&!onRail){
         int a=auth();
-        int p=control(342,1005,S_CROSS,NULL,a==SIGNED_IN?"Suivis":a==WAIT_CODE||a==REQUEST_CODE?"Annuler":"Connexion");
-        p=control(p,1005,S_CIRCLE,NULL,"Retour");
-        if(a==SIGNED_IN)control(p,1005,S_BOX,NULL,"Déconnexion");
+        int p=control(342,1005,S_CROSS,NULL,a==SIGNED_IN?TR("Following","Suivis"):a==WAIT_CODE||a==REQUEST_CODE?TR("Cancel","Annuler"):TR("Sign in","Connexion"));
+        p=control(p,1005,S_CIRCLE,NULL,TR("Back","Retour"));
+        if(a==SIGNED_IN)control(p,1005,S_BOX,NULL,TR("Sign out","Déconnexion"));
         return;
     }
     if(section==1&&!onRail){
-        int p=control(342,1005,S_CROSS,NULL,"Saisir");
-        p=control(p,1005,S_BOX,NULL,"Effacer");
-        p=control(p,1005,0,"L2","Tout effacer");
-        p=control(p,1005,0,"R2","Lire");
-        control(p,1005,S_CIRCLE,NULL,"Retour");return;
+        int p=control(342,1005,S_CROSS,NULL,TR("Type","Saisir"));
+        p=control(p,1005,S_BOX,NULL,TR("Delete","Effacer"));
+        p=control(p,1005,0,"L2",TR("Clear all","Tout effacer"));
+        p=control(p,1005,0,"R2",TR("Play","Lire"));
+        control(p,1005,S_CIRCLE,NULL,TR("Back","Retour"));return;
     }
     if(section==4&&!onRail){
-        int pos=control(342,1005,S_CROSS,NULL,ustate()==U_FETCH?"Annuler":ustate()==U_READY?"Télécharger":"Vérifier");
+        int pos=control(342,1005,S_CROSS,NULL,ustate()==U_FETCH?TR("Cancel","Annuler"):ustate()==U_READY?TR("Download","Télécharger"):TR("Check","Vérifier"));
         control(pos,1005,S_CIRCLE,NULL,"Menu");return;
     }
-    int x=control(342,1005,S_CROSS,NULL,onRail?"Ouvrir":section==1?"Saisir":"Regarder");
-    x=control(x,1005,S_CIRCLE,NULL,onRail?"Retour":section==1?"Effacer":"Menu");
-    if(!onRail)x=control(x,1005,S_BOX,NULL,"Favori");
-    x=control(x,1005,S_TRIANGLE,NULL,section==1?"Accueil":"Recherche");
-    if(!onRail)control(x,1005,0,section==1?"OPTIONS":"L3",section==1?"Lire":"Actualiser");
+    int x=control(342,1005,S_CROSS,NULL,onRail?TR("Open","Ouvrir"):section==1?TR("Type","Saisir"):TR("Watch","Regarder"));
+    x=control(x,1005,S_CIRCLE,NULL,onRail?TR("Back","Retour"):section==1?TR("Delete","Effacer"):"Menu");
+    if(!onRail)x=control(x,1005,S_BOX,NULL,TR("Favorite","Favori"));
+    x=control(x,1005,S_TRIANGLE,NULL,section==1?TR("Home","Accueil"):TR("Search","Recherche"));
+    if(!onRail)control(x,1005,0,section==1?"OPTIONS":"L3",section==1?TR("Play","Lire"):TR("Refresh","Actualiser"));
     int n=list_size();
     if(n>6){
         int pages=(n+5)/6,active=row/6;
@@ -211,10 +217,10 @@ static void footer(Uint32 now){
 }
 static void account_view(Uint32 now){
     int a=auth();
-    char detail[160]="Retrouve tes chaînes suivies et découvre des directs similaires.";
-    if(a==SIGNED_IN)snprintf(detail,sizeof detail,"Connecté avec le compte %s",loginName);
-    if(a==WAIT_CODE)strcpy(detail,"Saisie manuelle sur twitch.tv/activate");
-    if(a==AUTH_ERROR)strcpy(detail,"Code expiré, accès refusé ou connexion impossible. Réessaie.");
+    char detail[160];strcpy(detail,TR("Watch channels you follow and discover similar streams.","Retrouve tes chaînes suivies et découvre des directs similaires."));
+    if(a==SIGNED_IN)snprintf(detail,sizeof detail,TR("Signed in as %s","Connecté avec le compte %s"),loginName);
+    if(a==WAIT_CODE)strcpy(detail,TR("Enter this code at twitch.tv/activate","Saisie manuelle sur twitch.tv/activate"));
+    if(a==AUTH_ERROR)strcpy(detail,TR("Code expired or sign-in failed. Please try again.","Code expiré, accès refusé ou connexion impossible. Réessaie."));
     rounded(362,214,1458,576,38,0x191b32);
     if(a==WAIT_CODE&&qrReady){
         int n=qrcodegen_getSize(qr),scale=400/(n+8),side=(n+8)*scale;
@@ -226,48 +232,48 @@ static void account_view(Uint32 now){
     dot(590,484,147,0x302a54);dot(590,484,117,0x15172a);
     waveform(527,484,18,a==REQUEST_CODE?now:0);
     }
-    text(810,287,0,LILAC,a==WAIT_CODE&&qrReady?"SCANNE AVEC TON TÉLÉPHONE":"TWITCH   /   LECTURE DES SUIVIS");
-    text(808,353,2,WHITE,a==WAIT_CODE?publicCode:a==SIGNED_IN?"Tes directs":a==REQUEST_CODE?"Connexion...":"Ton compte");
+    text(810,287,0,LILAC,a==WAIT_CODE&&qrReady?TR("SCAN WITH YOUR PHONE","SCANNE AVEC TON TÉLÉPHONE"):TR("TWITCH   /   VIEW FOLLOWED CHANNELS","TWITCH   /   LECTURE DES SUIVIS"));
+    text(808,353,2,WHITE,a==WAIT_CODE?publicCode:a==SIGNED_IN?TR("Your streams","Tes directs"):a==REQUEST_CODE?TR("Signing in...","Connexion..."):TR("Your account","Ton compte"));
     text(810,462,0,WHITE,detail);
     if(a==WAIT_CODE){
         int left=(Sint32)(codeEnd-now)/1000;
-        snprintf(detail,sizeof detail,"Code valable encore %d min %02d s",left>0?left/60:0,left>0?left%60:0);
-    }else strcpy(detail,a==SIGNED_IN?"L1 et R1 changent de fil à l'accueil.":"La connexion prend fin à la fermeture de l'application.");
+        snprintf(detail,sizeof detail,TR("Code expires in %d min %02d s","Code valable encore %d min %02d s"),left>0?left/60:0,left>0?left%60:0);
+    }else strcpy(detail,a==SIGNED_IN?TR("Use L1 and R1 to switch feeds on Home.","L1 et R1 changent de fil à l'accueil."):TR("Closing the app signs you out.","La connexion prend fin à la fermeture de l'application."));
     text(810,518,0,GREY,detail);
     rounded(810,620,455,84,24,onRail?LINE:MINT);
     symbol(S_CROSS,858,662,32,onRail?WHITE:INK);
-    text(900,642,1,onRail?WHITE:INK,a==SIGNED_IN?"Voir mes suivis":a==WAIT_CODE||a==REQUEST_CODE?"Annuler":"Se connecter");
+    text(900,642,1,onRail?WHITE:INK,a==SIGNED_IN?TR("View following","Voir mes suivis"):a==WAIT_CODE||a==REQUEST_CODE?TR("Cancel","Annuler"):TR("Sign in","Se connecter"));
 }
 static void update_view(Uint32 now){
     int state=ustate();
     bool available=state==U_READY||state==U_FETCH||state==U_SAVED;
-    char title[100]="Recherche sur GitHub...";
+    char title[100];strcpy(title,TR("Checking GitHub...","Recherche sur GitHub..."));
     if(available)snprintf(title,sizeof title,"Ondes %d.%02d",remote.number/100,remote.number%100);
-    if(state==U_CURRENT)strcpy(title,"Ondes est à jour");
-    if(state==U_ERROR||state==U_IDLE)strcpy(title,"Vérification indisponible");
+    if(state==U_CURRENT)strcpy(title,TR("Ondes is up to date","Ondes est à jour"));
+    if(state==U_ERROR||state==U_IDLE)strcpy(title,TR("Update check unavailable","Vérification indisponible"));
     rounded(362,214,1458,576,38,0x343556);
     rounded(364,216,1454,572,36,0x17192d);
     for(int i=0;i<3;i++)dot(602,489,162-31*i,i==0?0x232241:i==1?0x322c58:0x15172a);
     waveform(539,489,18,state==U_FETCH||state==U_CHECK?now:0);
-    text(845,286,0,LILAC,"VERSION INSTALLÉE    1.51");
+    text(845,286,0,LILAC,TR("INSTALLED VERSION    1.52","VERSION INSTALLÉE    1.52"));
     text(841,351,2,WHITE,title);
-    char detail[180]="La vérification se fait aussi au démarrage.";
-    if(state==U_READY)snprintf(detail,sizeof detail,"Nouvelle version disponible    ·    %.1f Mio",remote.size/1048576.0);
+    char detail[180];strcpy(detail,TR("Ondes also checks for updates at startup.","La vérification se fait aussi au démarrage."));
+    if(state==U_READY)snprintf(detail,sizeof detail,TR("Update available    ·    %.1f MiB","Nouvelle version disponible    ·    %.1f Mio"),remote.size/1048576.0);
     if(state==U_ERROR)snprintf(detail,sizeof detail,"%s",updateError);
-    if(state==U_FETCH)snprintf(detail,sizeof detail,"Téléchargement    %d %%",SDL_AtomicGet(&percent));
-    if(state==U_SAVED)snprintf(detail,sizeof detail,"PKG vérifié    ·    %s",remote.path);
+    if(state==U_FETCH)snprintf(detail,sizeof detail,TR("Downloading    %d %%","Téléchargement    %d %%"),SDL_AtomicGet(&percent));
+    if(state==U_SAVED)snprintf(detail,sizeof detail,TR("Verified PKG    ·    %s","PKG vérifié    ·    %s"),remote.path);
     text(845,451,0,GREY,detail);
     if(state==U_FETCH){
         rounded(845,518,827,9,4,LINE);
         rounded(845,518,827*SDL_AtomicGet(&percent)/100,9,4,MINT);
     }
     if(state==U_SAVED){
-        text(845,530,0,WHITE,"Ferme Ondes, puis ouvre Package Installer dans GoldHEN.");
-        text(845,574,0,WHITE,"Choisis la source interne /data/pkg et installe le fichier.");
+        text(845,530,0,WHITE,TR("Close Ondes and open Package Installer in GoldHEN.","Ferme Ondes, puis ouvre Package Installer dans GoldHEN."));
+        text(845,574,0,WHITE,TR("Select /data/pkg as the source and install the file.","Choisis la source interne /data/pkg et installe le fichier."));
     }else if(state!=U_CHECK){
         rounded(845,596,436,85,24,onRail?LINE:MINT);
         symbol(S_CROSS,894,639,32,onRail?WHITE:INK);
-        text(937,619,1,onRail?WHITE:INK,state==U_FETCH?"Annuler":state==U_READY?"Télécharger":"Vérifier à nouveau");
+        text(937,619,1,onRail?WHITE:INK,state==U_FETCH?TR("Cancel","Annuler"):state==U_READY?TR("Download","Télécharger"):TR("Check again","Vérifier à nouveau"));
     }
     text(367,844,0,GREY,"Source    github.com/NanineRL/Ondes-PS4");
 }
@@ -286,7 +292,19 @@ static void home(Uint32 now){
     if(next!=focusId){focusSince=now;focusId=next;}
     scrolling=false;
     backdrop();sidebar();heading();
-    if(section==5)account_view(now);
+    if(section==6){
+        char qualityText[20];snprintf(qualityText,sizeof qualityText,"%dp",resolutions[preferredQuality]);
+        const char *homeNames[]={TR("French","En français"),TR("Favorites","Favoris"),TR("Following","Suivis"),TR("For you","Pour toi")};
+        const char *fields[]={TR("Start screen","Écran au démarrage"),TR("Preferred quality","Qualité préférée"),TR("Language","Langue")};
+        const char *values[]={homeNames[preferredHome],qualityText,TR("English","Français (FR)")};
+        for(int i=0;i<3;i++){
+            int y=230+i*175;bool active=!onRail&&row==i;
+            rounded(360,y,1430,135,22,active?MINT:PANEL);
+            text(415,y+42,1,active?INK:WHITE,fields[i]);
+            text(1250,y+42,1,active?INK:LILAC,values[i]);
+        }
+        text(380,815,0,GREY,preferredHome>=2?TR("Sign in at startup to open this feed.","Au démarrage, connecte ton compte pour ouvrir ce fil."):TR("Changes are saved automatically.","Les changements sont enregistrés automatiquement."));
+    }else if(section==5)account_view(now);
     else if(section==4)update_view(now);
     else if(section==1)keyboard(now);
     else if(!list_size())empty_page(now);

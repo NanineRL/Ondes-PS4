@@ -28,7 +28,7 @@ static Blob simulate(const char *url,const char *body,int limit){
     append(&b,s,strlen(s),limit);return b;
 }
 static bool init_net(void){
-    session=WinHttpOpen(L"Mozilla/5.0 (PLAYSTATION 4 14.02) AppleWebKit/605.1.15 Ondes/1.51",WINHTTP_ACCESS_TYPE_NO_PROXY,NULL,NULL,0);
+    session=WinHttpOpen(L"Mozilla/5.0 (PLAYSTATION 4 14.02) AppleWebKit/605.1.15 Ondes/1.52",WINHTTP_ACCESS_TYPE_NO_PROXY,NULL,NULL,0);
     if(session) WinHttpSetTimeouts(session,4000,6000,6000,8000);
     return !!session;
 }

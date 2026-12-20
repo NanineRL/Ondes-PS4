@@ -11,10 +11,43 @@
 #include "hls.h"
 static SDL_atomic_t cancel;
 static bool stopped(void){return SDL_AtomicGet(&cancel)!=0;}
+static SDL_atomic_t french;
+#define TR(en,fr) (SDL_AtomicGet(&french)?(fr):(en))
 #include "twitch.h"
 #include "video.h"
 #include "update.h"
 #include "account.h"
+#ifdef _WIN32
+static const char *settingsPath="build/ondes-settings.txt";
+#else
+static const char *settingsPath="/data/ondes-settings.txt";
+#endif
+static const int resolutions[]={360,480,720,1080};
+
+static int preferredHome,preferredQuality=1;
+static void load_settings(void){
+    int h,q,lang=1;
+    FILE *f=fopen(settingsPath,"r");
+    if(!f)return;
+    if(fscanf(f,"%d %d %d",&h,&q,&lang)>=2&&h>=0&&h<4&&q>=0&&q<4){
+        preferredHome=h;preferredQuality=q;SDL_AtomicSet(&french,lang==1);
+    }
+    fclose(f);
+}
+static bool save_settings(int h,int q,int lang){
+    char temp[256];snprintf(temp,sizeof temp,"%s.tmp",settingsPath);
+    FILE *f=fopen(temp,"w");
+    if(!f)return false;
+    bool ok=fprintf(f,"%d %d %d\n",h,q,lang)>0;
+    if(fclose(f)!=0)ok=false;
+#ifdef _WIN32
+    if(ok)ok=MoveFileExA(temp,settingsPath,MOVEFILE_REPLACE_EXISTING)!=0;
+#else
+    if(ok)ok=rename(temp,settingsPath)==0;
+#endif
+    if(!ok){remove(temp);return false;}
+    preferredHome=h;preferredQuality=q;SDL_AtomicSet(&french,lang==1);target=resolutions[q];return true;
+}
 #include "ui.h"
 
 static SDL_Thread *netThread,*videoThread;
@@ -23,12 +56,12 @@ static bool playing,quitting,leaving,online;
 static bool recorded;
 static void join(void);
 static void refresh(void){
-    if(!online){fail("Réseau indisponible",0);return;}
+    if(!online){fail(TR("Network unavailable","Réseau indisponible"),0);return;}
     forget_channels();row=0;focusId=-1;
     SDL_AtomicSet(&cancel,0);SDL_AtomicSet(&failed,0);SDL_AtomicSet(&networkDone,0);
     SDL_AtomicSet(&countLive,0);
     netThread=SDL_CreateThreadWithStackSize(feed>=2?personal_feed:browse,"chaines",1024*1024,NULL);
-    if(!netThread)fail("Chargement impossible",0);
+    if(!netThread)fail(TR("Unable to load channels","Chargement impossible"),0);
 }
 static void join(void){
     if(netThread)SDL_WaitThread(netThread,NULL);
@@ -56,8 +89,8 @@ static void request_visible_art(void){
 }
 static void start(void){
     const char *name=current();
-    if(!valid_name(name)){notice("Saisis le nom d'une chaîne");return;}
-    if(!online){notice("Réseau indisponible");return;}
+    if(!valid_name(name)){notice(TR("Enter a channel name","Saisis le nom d'une chaîne"));return;}
+    if(!online){notice(TR("Network unavailable","Réseau indisponible"));return;}
     strcpy(selected,name);
     SDL_AtomicSet(&cancel,1);join();
     paused=qualityMenu=recorded=false;until=0;
@@ -87,7 +120,7 @@ static void toggle_pause(void){
         paused=false;
         if(lastVideo){origin+=now-pausedAt;lastVideo=now;}
         if(move_by(displayed,0)>displayed){
-            seek_to(move_by(displayed,0));notice("Reprise au début de la mémoire disponible");
+            seek_to(move_by(displayed,0));notice(TR("Resuming from the earliest available point","Reprise au début de la mémoire disponible"));
         }
     }
 }
@@ -125,7 +158,7 @@ static void live_button(int b){
         int id=move_by(displayed,b==19?180:b==18?-30:b==15?-10:10);
         if(b==19&&paused)toggle_pause();
         if(id>=0 && id!=displayed)seek_to(id);
-        else if(id>=0)notice(b==15||b==18?"Début de la mémoire disponible":"Déjà en direct");
+        else if(id>=0)notice(b==15||b==18?TR("Start of available playback","Début de la mémoire disponible"):TR("Already live","Déjà en direct"));
     }
 }
 static void switch_feed(int id){
@@ -135,13 +168,13 @@ static void switch_feed(int id){
 static void account_button(int b){
     int state=auth();
     if(b==1){onRail=true;nav=section;return;}
-    if(state==SIGNED_IN&&b==0){section=nav=0;switch_feed(2);return;}
+    if(state==SIGNED_IN&&b==0){section=nav=0;switch_feed(preferredHome==3?3:2);return;}
     if(state==SIGNED_IN&&b!=2)return;
     if(b!=0&&state!=SIGNED_IN)return;
     if(feed>=2)switch_feed(0);
     clear_account();
     if(state==SIGNED_IN||state==WAIT_CODE||state==REQUEST_CODE)return;
-    if(!online){notice("Réseau indisponible");return;}
+    if(!online){notice(TR("Network unavailable","Réseau indisponible"));return;}
     SDL_AtomicSet(&authState,REQUEST_CODE);
     authThread=SDL_CreateThreadWithStackSize(sign_in,"twitch-auth",1024*1024,NULL);
     if(!authThread)auth_error();
@@ -152,10 +185,23 @@ static void button(int b){
     if(b==3){section=nav=section==1?0:1;row=0;onRail=false;return;}
     if(b==12){onRail=!onRail;nav=section;return;}
     if(onRail){
-        if(b==13)nav=(nav+5)%6;
-        if(b==14)nav=(nav+1)%6;
+        if(b==13)nav=(nav+6)%7;
+        if(b==14)nav=(nav+1)%7;
         if(b==0||b==16){section=nav;row=0;onRail=false;}
         if(b==1)onRail=false;
+        return;
+    }
+    if(section==6){
+        if(b==13)row=(row+2)%3;
+        if(b==14)row=(row+1)%3;
+        if(b==1){onRail=true;nav=section;}
+        if(b==0||b==15||b==16){
+            int step=b==15?3:1;
+            int h=row==0?(preferredHome+step)%4:preferredHome;
+            int q=row==1?(preferredQuality+step)%4:preferredQuality;
+            int lang=SDL_AtomicGet(&french) ^ (row==2);
+            if(!save_settings(h,q,lang))notice(TR("Unable to save settings","Enregistrement impossible"));
+        }
         return;
     }
     if(section==5){account_button(b);return;}
@@ -279,6 +325,8 @@ int main(int argc,char **argv){
         puts("Download OK, invalid hash rejected");return 0;
     }
 #endif
+    load_settings();target=resolutions[preferredQuality];
+    section=nav=preferredHome==1?2:preferredHome>=2?5:0;
     read_saved();online=init_net();refresh();
     if(online
 #ifdef _WIN32
@@ -307,13 +355,13 @@ int main(int argc,char **argv){
         if(prevUpdate!=ustate()){prevUpdate=ustate();redraw=0;}
         if(prevAuth!=auth()){
             prevAuth=auth();redraw=0;
-            if(prevAuth==SIGNED_IN&&!playing&&section==5&&!onRail){section=nav=0;switch_feed(2);}
-            if(prevAuth==AUTH_ERROR)notice("Connexion Twitch à renouveler");
+            if(prevAuth==SIGNED_IN&&!playing&&section==5&&!onRail){section=nav=0;switch_feed(preferredHome==3?3:2);}
+            if(prevAuth==AUTH_ERROR)notice(TR("Sign in to Twitch again","Connexion Twitch à renouveler"));
         }
         if(!playing&&feed>=2&&auth()!=SIGNED_IN)switch_feed(0);
         bool dirty=false;
         if(leaving){
-            status("Retour à l'accueil",now);SDL_UpdateWindowSurface(window);
+            status(TR("Returning home","Retour à l'accueil"),now);SDL_UpdateWindowSurface(window);
             if(sound) SDL_PauseAudioDevice(sound,1);
             join();clear_player();playing=leaving=paused=qualityMenu=false;SDL_AtomicSet(&failed,0);SDL_AtomicSet(&cancel,0);
             int count=SDL_AtomicGet(&countLive);
@@ -343,9 +391,9 @@ int main(int argc,char **argv){
                 dirty=true;redraw=now+(paused?350:120);
                 if(until>now&&until<redraw)redraw=until;
             }else if((!lastVideo||(!paused&&now-lastVideo>900))&&now>=redraw){
-                const char *s=SDL_AtomicGet(&adBreak)?"Pause publicitaire filtrée":lastVideo?"Reprise du direct...":"Connexion au direct...";
+                const char *s=SDL_AtomicGet(&adBreak)?TR("Ad break","Pause publicitaire filtrée"):lastVideo?TR("Resuming stream...","Reprise du direct..."):TR("Connecting to stream...","Connexion au direct...");
                 if(SDL_AtomicGet(&failed))s=problem;
-                if(SDL_AtomicGet(&decoderError))s="Décodage impossible. Essaie une qualité inférieure";
+                if(SDL_AtomicGet(&decoderError))s=TR("Playback failed. Try a lower quality","Décodage impossible. Essaie une qualité inférieure");
                 status(s,now);
                 if(qualityMenu)overlay(now);
                 dirty=true;redraw=now+80;

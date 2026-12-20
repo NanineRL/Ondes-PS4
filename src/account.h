@@ -132,7 +132,7 @@ static int personal_feed(void *unused){
             ids[games]=id;
             strcat(url,param);if(++games==5)break;
         }
-        if(!games){fail("Aucune catégorie trouvée dans tes suivis",0);goto done;}
+        if(!games){fail(TR("No categories found in your follows","Aucune catégorie trouvée dans tes suivis"),0);goto done;}
         other=account_json(url,NULL);rows=item(other,"data");
     }
     cJSON_ArrayForEach(e,rows){
@@ -154,8 +154,8 @@ static int personal_feed(void *unused){
         if(n==COUNT)break;
     }
 done:
-    if(!n&&!SDL_AtomicGet(&failed))fail(!cJSON_IsArray(rows)?"Twitch indisponible. Vérifie ton compte.":feed==2?
-        "Aucune chaîne suivie en direct":"Aucune suggestion pour le moment",0);
+    if(!n&&!SDL_AtomicGet(&failed))fail(!cJSON_IsArray(rows)?TR("Twitch unavailable. Check your account.","Twitch indisponible. Vérifie ton compte."):feed==2?
+        TR("No followed channels are live","Aucune chaîne suivie en direct"):TR("No suggestions right now","Aucune suggestion pour le moment"),0);
     cJSON_Delete(other);cJSON_Delete(following);SDL_AtomicSet(&countLive,n);
     return download_art((void*)(uintptr_t)63);
 }

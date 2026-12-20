@@ -1,6 +1,6 @@
 #pragma once
 #define CLIENT_ID "kimne78kx3ncx6brgo4mv6wki5h1ko"
-#define AGENT "Mozilla/5.0 (PLAYSTATION 4 14.02) AppleWebKit/605.1.15 Ondes/1.51"
+#define AGENT "Mozilla/5.0 (PLAYSTATION 4 14.02) AppleWebKit/605.1.15 Ondes/1.52"
 typedef struct {uint8_t *data; int size,status;} Blob;
 static bool append(Blob *b,const void *buf,int n,int limit){
     if(n<=0 || n>limit-b->size) return false;

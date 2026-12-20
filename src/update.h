@@ -1,7 +1,7 @@
 #pragma once
 #include <libavutil/sha.h>
 #include <sys/stat.h>
-#define VERSION_NO 151
+#define VERSION_NO 152
 #define REPO "NanineRL/Ondes-PS4"
 #define LATEST "https://api.github.com/repos/" REPO "/releases/latest"
 #ifdef _WIN32
@@ -59,7 +59,7 @@ static int check_worker(void *arg){
     Blob b=transfer(LATEST,NULL,256*1024,true,NULL);
     cJSON *r=b.data?cJSON_Parse((char*)b.data):NULL;free(b.data);
     Release rel={0};bool ok=parse_release(r,&rel);cJSON_Delete(r);
-    if(!ok)return update_fail("GitHub indisponible ou version incomplète.");
+    if(!ok)return update_fail(TR("GitHub unavailable or release incomplete.","GitHub indisponible ou version incomplète."));
     remote=rel;
     if(rel.number<=VERSION_NO)return update_state(U_CURRENT);
     return update_state(verified(rel.path,&rel)?U_SAVED:U_READY);
@@ -70,7 +70,7 @@ static int download_worker(void *arg){
     mkdir(PKGDIR,0777);
 #endif
     FILE *f=fopen(TEMPFILE,"wb");
-    if(!f)return update_fail("Impossible de créer le fichier dans /data/pkg.");
+    if(!f)return update_fail(TR("Cannot create file in /data/pkg.","Impossible de créer le fichier dans /data/pkg."));
     Blob b=transfer(remote.url,NULL,remote.size,true,f);
     bool ok=!fclose(f)&&b.status==200&&b.size==remote.size&&verified(TEMPFILE,&remote);
     if(SDL_AtomicGet(&cancelUpdate)){remove(TEMPFILE);return update_state(U_READY);}
@@ -80,7 +80,7 @@ static int download_worker(void *arg){
     if(ok)ok=rename(TEMPFILE,remote.path)==0;
 #endif
     if(!ok){
-        remove(TEMPFILE);return update_fail("Échec du téléchargement ou du contrôle SHA-256.");
+        remove(TEMPFILE);return update_fail(TR("Download or SHA-256 verification failed.","Échec du téléchargement ou du contrôle SHA-256."));
     }
     return update_state(U_SAVED);
 }
@@ -91,5 +91,5 @@ static void run_update(bool download){
     SDL_AtomicSet(&cancelUpdate,0);SDL_AtomicSet(&percent,0);
     update_state(download?U_FETCH:U_CHECK);
     updater=SDL_CreateThreadWithStackSize(download?download_worker:check_worker,"github",1024*1024,NULL);
-    if(!updater)update_fail("Vérification indisponible.");
+    if(!updater)update_fail(TR("Update check unavailable.","Vérification indisponible."));
 }

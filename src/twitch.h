@@ -42,7 +42,7 @@ static cJSON *query(const char *body){
     Blob b=fetch("https://gql.twitch.tv/gql",body,262144);
     cJSON *root=b.data?cJSON_Parse((char*)b.data):NULL;
     free(b.data);
-    if(!root) fail("Connexion à Twitch impossible",b.status);
+    if(!root) fail(TR("Unable to connect to Twitch","Connexion à Twitch impossible"),b.status);
     return root;
 }
 // Use a bit per channel so favorites and recent channels can also request
@@ -97,7 +97,7 @@ static int browse(void *unused){
         cJSON *v=item(node,"viewersCount");channels[n++].viewers=v?v->valueint:0;
         if(n==COUNT)break;
     }
-    if(!n&&r)fail("Liste indisponible. Recherche par nom disponible",0);
+    if(!n&&r)fail(TR("Catalog unavailable. Try searching by name","Liste indisponible. Recherche par nom disponible"),0);
     cJSON_Delete(r);SDL_AtomicSet(&countLive,n);
     return download_art((void*)(uintptr_t)63);
 }
@@ -116,7 +116,7 @@ static bool escape_param(const char *s,char **dst,size_t *left){
 }
 static Levels levels; // Only the stream thread reads these URLs.
 static int resolve(char *url,int cap){
-    if(!valid_name(selected)){fail("Nom de chaîne invalide",0);return false;}
+    if(!valid_name(selected)){fail(TR("Invalid channel name","Nom de chaîne invalide"),0);return false;}
     char body[512],master[MAX_URL];
     snprintf(body,sizeof body,"{\"query\":\"{streamPlaybackAccessToken(channelName:\\\"%s\\\", params:{platform:\\\"site\\\",playerBackend:\\\"mediaplayer\\\",playerType:\\\"embed\\\"}){value signature}}\"}",selected);
     cJSON *r=query(body);if(!r)return false;
@@ -127,14 +127,14 @@ static int resolve(char *url,int cap){
     bool ok=sig&&value&&escape_param(sig,&ptr,&left)&&left>8;
     if(ok){memcpy(ptr,"&token=",7);ptr+=7;left-=7;ok=escape_param(value,&ptr,&left);}
     cJSON_Delete(r);
-    if(!ok){fail("Accès au direct indisponible",0);return false;}
+    if(!ok){fail(TR("Stream unavailable","Accès au direct indisponible"),0);return false;}
     Blob b=fetch(master,NULL,524288);
     int h=b.data?variants((char*)b.data,cap,url,&levels):0;
     free(b.data);
     if(!h){
-        if(b.status==404)fail("Chaîne hors ligne ou introuvable",0);
-        else if(b.status==403)fail("Ce direct nécessite une autorisation",0);
-        else fail("Aucun flux H.264 disponible",b.status);
+        if(b.status==404)fail(TR("Channel offline or not found","Chaîne hors ligne ou introuvable"),0);
+        else if(b.status==403)fail(TR("This stream requires permission","Ce direct nécessite une autorisation"),0);
+        else fail(TR("No H.264 stream available","Aucun flux H.264 disponible"),b.status);
         return false;
     }
     publish_levels(&levels);
@@ -161,7 +161,7 @@ static int stream(void *arg){
         }
         Blob b=fetch(url,NULL,1024*1024);
         if(!b.data){
-            if(++retries>3){fail("Flux interrompu. Relance le direct",b.status);break;}
+            if(++retries>3){fail(TR("Stream interrupted. Please reopen it","Flux interrompu. Relance le direct"),b.status);break;}
             if(b.status==403){
                 level=resolve(url,level);if(!level)break;
                 SDL_AtomicSet(&requested,level);reset=true;next=-1;
@@ -170,7 +170,7 @@ static int stream(void *arg){
         }
         retries=0;
         Playlist p=parse_media((char*)b.data);
-        if(p.unsupported){free(b.data);fail("Format du direct non pris en charge",0);break;}
+        if(p.unsupported){free(b.data);fail(TR("Unsupported stream format","Format du direct non pris en charge"),0);break;}
         int start=0;
         if(p.count && (next<0||next<p.parts[0].seq)){
             start=p.count>2?p.count-2:0; reset=true;
@@ -185,7 +185,7 @@ static int stream(void *arg){
             if(s.map && strcmp(map_url,s.map)){
                 free(init.data);
                 init=fetch(s.map,NULL,1024*1024);
-                if(!init.data){fail("Initialisation vidéo impossible",init.status);free(b.data);goto finish;}
+                if(!init.data){fail(TR("Unable to start video","Initialisation vidéo impossible"),init.status);free(b.data);goto finish;}
                 strcpy(map_url,s.map);
             }
             Blob ts={0};
@@ -194,22 +194,22 @@ static int stream(void *arg){
                 if(ts.data)break;
                 pause_ms(250);
             }
-            if(!ts.data){fail("Segment vidéo indisponible",ts.status);free(b.data);goto finish;}
+            if(!ts.data){fail(TR("Video segment unavailable","Segment vidéo indisponible"),ts.status);free(b.data);goto finish;}
             if(s.map){
                 uint8_t *full=malloc(init.size+ts.size);
-                if(!full){free(ts.data);free(b.data);fail("Mémoire insuffisante",0);goto finish;}
+                if(!full){free(ts.data);free(b.data);fail(TR("Out of memory","Mémoire insuffisante"),0);goto finish;}
                 memcpy(full,init.data,init.size);memcpy(full+init.size,ts.data,ts.size);
                 free(ts.data);ts.data=full;ts.size+=init.size;
             }
             int id=push((Chunk){ts,reset||s.reset,s.map!=NULL,(int)(s.duration*1000),level,NULL});
-            if(id<0){free(b.data);fail("Mémoire insuffisante",0);goto finish;}
+            if(id<0){free(b.data);fail(TR("Out of memory","Mémoire insuffisante"),0);goto finish;}
             reset=false;
             if(switching){SDL_AtomicSet(&jumpTo,id+1);switching=false;}
             SDL_AtomicSet(&quality,level);SDL_AtomicSet(&adBreak,0);
         }
         free(b.data);
         if(fresh)stale=0;
-        if(p.end||(!fresh&&++stale>30)){fail(p.end?"Direct terminé":"Le direct ne répond plus",0);break;}
+        if(p.end||(!fresh&&++stale>30)){fail(p.end?TR("Stream ended","Direct terminé"):TR("Stream stopped responding","Le direct ne répond plus"),0);break;}
         for(int i=0;i<17 && SDL_AtomicGet(&requested)==level && !stopped();i++)SDL_Delay(50);
     }
 finish:

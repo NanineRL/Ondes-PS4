@@ -1,13 +1,16 @@
-ONDES 1.51   •   LECTEUR TWITCH POUR PS4
+ONDES 1.52   •   LECTEUR TWITCH POUR PS4
 Application homebrew indépendante pour les directs publics
+
+LANGUE
+R3 → Settings → Language → Français. Les réglages sont conservés sur la console.
 
 INSTALLATION ET MISE À JOUR
 1. Ferme Ondes. Copie le nouveau fichier Ondes-PS4.pkg à la racine d’une clé USB exFAT ou FAT32.
-2. Sur ta PS4 avec GoldHEN déjà actif, ouvre Debug Settings puis Package Installer. Sélectionne le fichier de la version 1.51.
-3. Lance « Ondes - Twitch » sur la PS4 connectée à Internet. Tu peux éteindre le PC. La version 1.51 garde le même identifiant et relit les favoris dans /data/ondes-favoris.txt.
+2. Sur ta PS4 avec GoldHEN déjà actif, ouvre Debug Settings puis Package Installer. Sélectionne le fichier de la version 1.52.
+3. Lance « Ondes - Twitch » sur la PS4 connectée à Internet. Tu peux éteindre le PC. La version 1.52 garde le même identifiant et relit les favoris dans /data/ondes-favoris.txt.
 
 MISES À JOUR SANS CLÉ USB
-Depuis la 1.40 ou la 1.50, tu peux télécharger la 1.51 directement dans Ondes.
+Depuis la 1.40 ou la 1.50, tu peux télécharger la 1.52 directement dans Ondes.
 
 Dès la 1.40, Ondes recherche les versions stables sur GitHub au démarrage. Depuis l’accueil, appuie sur R3, choisis « Mise à jour » puis valide avec Croix. Si une version est disponible, appuie sur Croix pour la télécharger. Une seconde pression annule le téléchargement en cours.
 
@@ -50,4 +53,4 @@ VÉRIFICATIONS
 Le paquet a passé 28 contrôles de PkgTool. La version Windows du lecteur a chargé les 6 vignettes et 6 portraits de la première page, récupéré la page suivante à la demande et changé de 480p à 360p sur un direct. Tests avec sorties audio et vidéo virtuelles. Pause, reprise, navigation dans la mémoire, qualité et filtrage ont également été vérifiés avec une vidéo de test. L’installation et les performances de cette nouvelle version sur PS4 14.02 restent à vérifier.
 
 Identifiant du paquet   ONDE00001
-SHA-256   4ABCF7D09357DEE347E7ABAF878C40E26016C6D2A4612EF9FFF64D013E3009AD
+SHA-256   26D28FD6926FEC5E6C7D80DBDCBF7372B2A643E92FD8171F944C7D85873872BA
