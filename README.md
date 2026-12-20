@@ -6,7 +6,7 @@ Lecteur indépendant de directs publics Twitch pour PlayStation 4 avec GoldHEN. 
 
 **[Télécharger le PKG](https://github.com/NanineRL/Ondes-PS4/releases/latest/download/Ondes-PS4.pkg)** · [Guide d’installation](dist/Installation.txt) · [Toutes les versions](https://github.com/NanineRL/Ondes-PS4/releases)
 
-[![Pour m’acheter un café](https://img.shields.io/badge/Pour%20m%E2%80%99acheter%20un%20caf%C3%A9-25233E?style=flat-square&logo=kofi&logoColor=58E8CC)](https://ko-fi.com/naninerl)
+[![Faire un don pour m’acheter un café sur Ko-fi](https://img.shields.io/badge/Faire%20un%20don-Pour%20m%E2%80%99acheter%20un%20caf%C3%A9-58E8CC?style=for-the-badge&logo=kofi&logoColor=white&labelColor=25233E)](https://ko-fi.com/naninerl)
 
 ## Installation
 
