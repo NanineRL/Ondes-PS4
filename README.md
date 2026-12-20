@@ -6,7 +6,7 @@ Lecteur indépendant de directs publics Twitch pour PlayStation 4 avec GoldHEN. 
 
 **[Télécharger le PKG](https://github.com/NanineRL/Ondes-PS4/releases/latest/download/Ondes-PS4.pkg)** · [Guide d’installation](dist/Installation.txt) · [Toutes les versions](https://github.com/NanineRL/Ondes-PS4/releases)
 
-[![Soutenir Ondes sur Ko-fi](https://img.shields.io/badge/Soutenir%20Ondes-Ko--fi-58E8CC?style=for-the-badge&logo=kofi&logoColor=white&labelColor=25233E)](https://ko-fi.com/naninerl)
+[![Pour m’acheter un café](https://img.shields.io/badge/Pour%20m%E2%80%99acheter%20un%20caf%C3%A9-25233E?style=flat-square&logo=kofi&logoColor=58E8CC)](https://ko-fi.com/naninerl)
 
 ## Installation
 
@@ -82,10 +82,6 @@ Depuis la 1.40, quand un titre défile, Ondes ne redessine que la bande de texte
 - La conversion vidéo écrit directement dans la surface d’affichage. La pause conserve une référence vers la dernière image décodée.
 - Le décodeur partage les segments avec le cache de lecture différée. La fenêtre est limitée à 120 secondes, 64 Mio ou 96 segments. Changer de qualité ramène au direct.
 - Le fichier des caractères et des pictogrammes passe de 4 194 304 à 412 580 octets grâce à une compression sans perte.
-
-## Soutenir le développement
-
-Ondes est gratuite et indépendante. Si tu apprécies l’application, tu peux [m’offrir un café sur Ko-fi](https://ko-fi.com/naninerl) pour soutenir les prochaines mises à jour. Merci aussi à toutes celles et ceux qui testent Ondes sur leur PS4 et me signalent les bugs !
 
 ## Compilation sous Windows x64
 
