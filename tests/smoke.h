@@ -7,8 +7,9 @@ if(!playing && SDL_AtomicGet(&networkDone)){
     CHECK_TEST(!direction(3000,0,10)&&direction(29000,0,20)==16&&!direction(28000,0,100));
     CHECK_TEST(direction(28000,0,400)==16&&!direction(0,0,430));
     CHECK_TEST(direction(0,-26000,450)==13&&!direction(0,0,490));
+    button(12);button(13);button(0);CHECK_TEST(section==5);
     button(12);button(13);button(0);CHECK_TEST(section==4);
-    button(12);button(14);button(0);CHECK_TEST(section==0);
+    button(12);button(14);button(14);button(0);CHECK_TEST(section==0);
     row=0;home(now);
     if(fixture){
         strcpy(channels[0].title,"Une longue émission avec des invités et des jeux en direct");
@@ -44,7 +45,8 @@ if(!playing && SDL_AtomicGet(&networkDone)){
         }
     }
     button(3);button(0);CHECK_TEST(section==1 && !strcmp(input,"a"));
-    button(1);CHECK_TEST(!input[0]);home(now);SDL_SaveBMP(screen,"build/search.bmp");
+    button(2);CHECK_TEST(!input[0]);button(0);button(0);button(2);CHECK_TEST(!strcmp(input,"a"));
+    button(18);CHECK_TEST(!input[0]);button(1);CHECK_TEST(onRail);button(1);home(now);SDL_SaveBMP(screen,"build/search.bmp");
     button(3);button(12);button(14);button(14);button(0);CHECK_TEST(section==2);
     home(now);SDL_SaveBMP(screen,"build/favorites.bmp");
     button(12);button(13);button(13);button(0);CHECK_TEST(section==0);

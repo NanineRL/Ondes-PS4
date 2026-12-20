@@ -1,7 +1,7 @@
 #pragma once
 #include <libavutil/sha.h>
 #include <sys/stat.h>
-#define VERSION_NO 140
+#define VERSION_NO 151
 #define REPO "NanineRL/Ondes-PS4"
 #define LATEST "https://api.github.com/repos/" REPO "/releases/latest"
 #ifdef _WIN32

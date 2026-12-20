@@ -1,6 +1,6 @@
 #pragma once
-static const char *sections[]={"Accueil","Recherche","Favoris","Récents","Mise à jour"};
-static const char *titles[]={"En direct","Rechercher une chaîne","Mes favoris","Derniers directs","Mises à jour"};
+static const char *sections[]={"Accueil","Recherche","Favoris","Récents","Mise à jour","Compte"};
+static const char *titles[]={"En direct","Rechercher une chaîne","Mes favoris","Derniers directs","Mises à jour","Compte Twitch"};
 static Channel *lookup(const char *s){
     int n=SDL_AtomicGet(&countLive);
     for(int i=0;i<n;i++)if(!strcmp(channels[i].login,s))return &channels[i];
@@ -9,7 +9,7 @@ static Channel *lookup(const char *s){
 static void sidebar(void){
     brand();
     box(295,36,1,996,0x292a40);
-    for(int i=0;i<5;i++){
+    for(int i=0;i<6;i++){
         int y=255+i*97;
         bool active=onRail&&nav==i;
         Uint32 color=active?INK:section==i?MINT:GREY;
@@ -17,16 +17,17 @@ static void sidebar(void){
             rounded(34,y-36,232,72,19,active?MINT:0x20363e);
             if(!active)rounded(34,y-18,5,36,2,MINT);
         }
-        symbol(i==4?S_DOWN:(enum Symbol)i,76,y,32,color);
+        if(i==5){dot(76,y-8,8,color);rounded(62,y+3,28,12,6,color);}
+        else symbol(i==4?S_DOWN:(enum Symbol)i,76,y,32,color);
         if(i==4)box(65,y+13,22,3,color);
         text(110,y-17,0,color,sections[i]);
     }
     if(ustate()==U_READY||ustate()==U_SAVED||ustate()==U_FETCH){
-        rounded(48,696,200,43,16,0x263346);
-        dot(71,718,6,MINT);
-        text(89,704,4,MINT,ustate()==U_READY?"Disponible":ustate()==U_FETCH?"En cours":"Téléchargée");
+        rounded(48,791,200,43,16,0x263346);
+        dot(71,813,6,MINT);
+        text(89,799,4,MINT,ustate()==U_READY?"Disponible":ustate()==U_FETCH?"En cours":"Téléchargée");
     }
-    text(55,125,4,LILAC,"PS4   /   v1.40");
+    text(55,125,4,LILAC,"PS4   /   v1.51");
     if(nsave){
         char n[8];snprintf(n,sizeof n,"%d",nsave);
         center(235,435,4,onRail&&nav==2?INK:GREY,n);
@@ -35,7 +36,13 @@ static void sidebar(void){
 }
 static void heading(void){
     text(342,49,2,WHITE,titles[section]);
-    if(section==0){
+    if(section==5){text(1510,65,0,LILAC,"Twitch   /   Connexion");return;}
+    if(section==0&&auth()==SIGNED_IN){
+        const char *names[]={"Français","Monde","Suivis","Pour toi"};
+        keycap(739,81,"L1");
+        for(int i=0;i<4;i++)center(860+i*151,63,0,feed==i?WHITE:GREY,names[i]);
+        rounded(829+feed*151,108,62,4,2,MINT);keycap(1441,81,"R1");
+    }else if(section==0){
         keycap(843,81,"L1");
         center(1008,63,0,world?GREY:WHITE,"En français");
         center(1189,63,0,world?WHITE:GREY,"Monde");
@@ -130,12 +137,13 @@ static void card(int i,int x,int y,Uint32 now){
     }else text(x+79,y+327,0,GREY,"Ouvrir la chaîne");
 }
 static void keyboard(Uint32 now){
+    const char *value=input;
     int x=391,y=193;
     rounded(x,y,1406,111,25,LINE);rounded(x+2,y+2,1402,107,23,0x1a1b2c);
     symbol(S_FIND,x+52,y+55,40,MINT);
-    text(x+100,y+34,1,*input?WHITE:GREY,*input?input:"Identifiant Twitch sans @");
+    fit(x+100,y+34,1160,1,*value?WHITE:GREY,*value?value:"Identifiant Twitch sans @","");
     if(*input&&!onRail&&now%1100<650)box(x+106+width(1,input),y+37,3,36,MINT);
-    char n[12];snprintf(n,sizeof n,"%d / 25",(int)strlen(input));
+    char n[12];snprintf(n,sizeof n,"%d / %d",(int)strlen(value),25);
     text(x+1292,y+38,0,GREY,n);
     for(int i=0;i<40;i++){
         int cx=x+i%8*178,cy=362+i/8*110;
@@ -167,6 +175,20 @@ static void footer(Uint32 now){
     if(now<until){
         symbol(S_CHECK,367,1005,32,MINT);text(403,988,0,WHITE,message);return;
     }
+    if(section==5&&!onRail){
+        int a=auth();
+        int p=control(342,1005,S_CROSS,NULL,a==SIGNED_IN?"Suivis":a==WAIT_CODE||a==REQUEST_CODE?"Annuler":"Connexion");
+        p=control(p,1005,S_CIRCLE,NULL,"Retour");
+        if(a==SIGNED_IN)control(p,1005,S_BOX,NULL,"Déconnexion");
+        return;
+    }
+    if(section==1&&!onRail){
+        int p=control(342,1005,S_CROSS,NULL,"Saisir");
+        p=control(p,1005,S_BOX,NULL,"Effacer");
+        p=control(p,1005,0,"L2","Tout effacer");
+        p=control(p,1005,0,"R2","Lire");
+        control(p,1005,S_CIRCLE,NULL,"Retour");return;
+    }
     if(section==4&&!onRail){
         int pos=control(342,1005,S_CROSS,NULL,ustate()==U_FETCH?"Annuler":ustate()==U_READY?"Télécharger":"Vérifier");
         control(pos,1005,S_CIRCLE,NULL,"Menu");return;
@@ -187,6 +209,35 @@ static void footer(Uint32 now){
         }
     }
 }
+static void account_view(Uint32 now){
+    int a=auth();
+    char detail[160]="Retrouve tes chaînes suivies et découvre des directs similaires.";
+    if(a==SIGNED_IN)snprintf(detail,sizeof detail,"Connecté avec le compte %s",loginName);
+    if(a==WAIT_CODE)strcpy(detail,"Saisie manuelle sur twitch.tv/activate");
+    if(a==AUTH_ERROR)strcpy(detail,"Code expiré, accès refusé ou connexion impossible. Réessaie.");
+    rounded(362,214,1458,576,38,0x191b32);
+    if(a==WAIT_CODE&&qrReady){
+        int n=qrcodegen_getSize(qr),scale=400/(n+8),side=(n+8)*scale;
+        int x=585-side/2,y=490-side/2;
+        rounded(x,y,side,side,16,WHITE);
+        for(int j=0;j<n;j++)for(int i=0;i<n;i++)
+            if(qrcodegen_getModule(qr,i,j))box(x+(i+4)*scale,y+(j+4)*scale,scale,scale,0);
+    }else{
+    dot(590,484,147,0x302a54);dot(590,484,117,0x15172a);
+    waveform(527,484,18,a==REQUEST_CODE?now:0);
+    }
+    text(810,287,0,LILAC,a==WAIT_CODE&&qrReady?"SCANNE AVEC TON TÉLÉPHONE":"TWITCH   /   LECTURE DES SUIVIS");
+    text(808,353,2,WHITE,a==WAIT_CODE?publicCode:a==SIGNED_IN?"Tes directs":a==REQUEST_CODE?"Connexion...":"Ton compte");
+    text(810,462,0,WHITE,detail);
+    if(a==WAIT_CODE){
+        int left=(Sint32)(codeEnd-now)/1000;
+        snprintf(detail,sizeof detail,"Code valable encore %d min %02d s",left>0?left/60:0,left>0?left%60:0);
+    }else strcpy(detail,a==SIGNED_IN?"L1 et R1 changent de fil à l'accueil.":"La connexion prend fin à la fermeture de l'application.");
+    text(810,518,0,GREY,detail);
+    rounded(810,620,455,84,24,onRail?LINE:MINT);
+    symbol(S_CROSS,858,662,32,onRail?WHITE:INK);
+    text(900,642,1,onRail?WHITE:INK,a==SIGNED_IN?"Voir mes suivis":a==WAIT_CODE||a==REQUEST_CODE?"Annuler":"Se connecter");
+}
 static void update_view(Uint32 now){
     int state=ustate();
     bool available=state==U_READY||state==U_FETCH||state==U_SAVED;
@@ -198,7 +249,7 @@ static void update_view(Uint32 now){
     rounded(364,216,1454,572,36,0x17192d);
     for(int i=0;i<3;i++)dot(602,489,162-31*i,i==0?0x232241:i==1?0x322c58:0x15172a);
     waveform(539,489,18,state==U_FETCH||state==U_CHECK?now:0);
-    text(845,286,0,LILAC,"VERSION INSTALLÉE    1.40");
+    text(845,286,0,LILAC,"VERSION INSTALLÉE    1.51");
     text(841,351,2,WHITE,title);
     char detail[180]="La vérification se fait aussi au démarrage.";
     if(state==U_READY)snprintf(detail,sizeof detail,"Nouvelle version disponible    ·    %.1f Mio",remote.size/1048576.0);
@@ -235,7 +286,8 @@ static void home(Uint32 now){
     if(next!=focusId){focusSince=now;focusId=next;}
     scrolling=false;
     backdrop();sidebar();heading();
-    if(section==4)update_view(now);
+    if(section==5)account_view(now);
+    else if(section==4)update_view(now);
     else if(section==1)keyboard(now);
     else if(!list_size())empty_page(now);
     else for(int i=0;i<6&&row/6*6+i<list_size();i++)

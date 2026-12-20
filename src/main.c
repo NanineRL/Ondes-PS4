@@ -14,6 +14,7 @@ static bool stopped(void){return SDL_AtomicGet(&cancel)!=0;}
 #include "twitch.h"
 #include "video.h"
 #include "update.h"
+#include "account.h"
 #include "ui.h"
 
 static SDL_Thread *netThread,*videoThread;
@@ -26,7 +27,7 @@ static void refresh(void){
     forget_channels();row=0;focusId=-1;
     SDL_AtomicSet(&cancel,0);SDL_AtomicSet(&failed,0);SDL_AtomicSet(&networkDone,0);
     SDL_AtomicSet(&countLive,0);
-    netThread=SDL_CreateThreadWithStackSize(browse,"chaines",1024*1024,NULL);
+    netThread=SDL_CreateThreadWithStackSize(feed>=2?personal_feed:browse,"chaines",1024*1024,NULL);
     if(!netThread)fail("Chargement impossible",0);
 }
 static void join(void){
@@ -127,18 +128,37 @@ static void live_button(int b){
         else if(id>=0)notice(b==15||b==18?"Début de la mémoire disponible":"Déjà en direct");
     }
 }
+static void switch_feed(int id){
+    SDL_AtomicSet(&cancel,1);join();
+    feed=id;world=id==1;refresh();
+}
+static void account_button(int b){
+    int state=auth();
+    if(b==1){onRail=true;nav=section;return;}
+    if(state==SIGNED_IN&&b==0){section=nav=0;switch_feed(2);return;}
+    if(state==SIGNED_IN&&b!=2)return;
+    if(b!=0&&state!=SIGNED_IN)return;
+    if(feed>=2)switch_feed(0);
+    clear_account();
+    if(state==SIGNED_IN||state==WAIT_CODE||state==REQUEST_CODE)return;
+    if(!online){notice("Réseau indisponible");return;}
+    SDL_AtomicSet(&authState,REQUEST_CODE);
+    authThread=SDL_CreateThreadWithStackSize(sign_in,"twitch-auth",1024*1024,NULL);
+    if(!authThread)auth_error();
+}
 static void button(int b){
     if(leaving)return;
     if(playing){live_button(b);return;}
     if(b==3){section=nav=section==1?0:1;row=0;onRail=false;return;}
     if(b==12){onRail=!onRail;nav=section;return;}
     if(onRail){
-        if(b==13)nav=(nav+4)%5;
-        if(b==14)nav=(nav+1)%5;
+        if(b==13)nav=(nav+5)%6;
+        if(b==14)nav=(nav+1)%6;
         if(b==0||b==16){section=nav;row=0;onRail=false;}
         if(b==1)onRail=false;
         return;
     }
+    if(section==5){account_button(b);return;}
     if(section==4){
         int state=ustate();
         if(b==1){onRail=true;nav=section;}
@@ -148,9 +168,13 @@ static void button(int b){
         return;
     }
     if(b==11||((b==4||b==5)&&section==0)){
-        SDL_AtomicSet(&cancel,1);join();
-        if(b!=11)world=!world;
-        refresh();return;
+        int modes=auth()==SIGNED_IN?4:2;
+        switch_feed((feed+(b==11?0:b==4?modes-1:1))%modes);return;
+    }
+    if(section==1){
+        if(b==2){if(*input)input[strlen(input)-1]=0;return;}
+        if(b==18){*input=0;return;}
+        if(b==19){start();return;}
     }
     if(b==18||b==19){
         const int defaults[]={360,480,720,1080};
@@ -163,7 +187,6 @@ static void button(int b){
     if(b==2){toggle(current());return;}
     if(b==9){start();return;}
     if(b==1){
-        if(section==1&&*input){input[strlen(input)-1]=0;return;}
         onRail=true;nav=section;return;
     }
     if(section!=1){
@@ -210,6 +233,38 @@ int main(int argc,char **argv){
     fixture=argc>1&&!strcmp(argv[1],"--fixture");
 #endif
 #ifdef _WIN32
+    if(argc>1&&!strcmp(argv[1],"--device-test")){
+        online=init_net();section=nav=5;
+        home(SDL_GetTicks());SDL_SaveBMP(screen,"build/signin.bmp");
+        button(0);
+        for(int i=0;i<2000&&auth()==REQUEST_CODE;i++)SDL_Delay(10);
+        bool ok=auth()==WAIT_CODE&&*publicCode&&qrReady;
+        clear_account();end_net();
+        if(ok)puts("OK - Twitch issued a device code, login cancelled");
+        return ok?0:29;
+    }
+    if(argc>1&&!strcmp(argv[1],"--account-test")){
+        fixture=true;online=true;section=nav=5;
+        button(0);
+        for(int i=0;i<100&&auth()==REQUEST_CODE;i++)SDL_Delay(10);
+        if(auth()!=WAIT_CODE)return 22;
+        home(SDL_GetTicks());SDL_SaveBMP(screen,"build/account.bmp");
+        for(int i=0;i<400&&auth()==WAIT_CODE;i++)SDL_Delay(10);
+        if(auth()!=SIGNED_IN)return 23;
+        button(0);join();
+        if(feed!=2||list_size()!=1||strcmp(current(),"alpha"))return 24;
+        button(5);join();
+        if(feed!=3||list_size()!=1||strcmp(current(),"beta"))return 25;
+        home(SDL_GetTicks());SDL_SaveBMP(screen,"build/similar.bmp");
+        offlineTest=true;button(11);join();
+        if(feed!=3||list_size()!=2)return 28;
+        section=nav=5;button(2);join();
+        if(auth()!=OFFLINE_ACCOUNT||*token||feed)return 26;
+        denyTest=true;button(0);
+        for(int i=0;i<250&&auth()!=AUTH_ERROR;i++)SDL_Delay(10);
+        if(auth()!=AUTH_ERROR)return 27;
+        clear_account();puts("OK - simulated login, pending, follows, suggestions, logout and denied access");return 0;
+    }
     if(argc>1&&!strcmp(argv[1],"--update-test")){
         if(!init_net())return 11;
         check_worker(NULL);
@@ -231,7 +286,7 @@ int main(int argc,char **argv){
 #endif
     )run_update(false);
     Uint32 redraw=0;
-    int prevUpdate=-1;
+    int prevUpdate=-1,prevAuth=-1;
     bool wasLoading=true;
 #ifdef _WIN32
     int frames=0;Uint32 began=SDL_GetTicks();int result=1;
@@ -250,6 +305,12 @@ int main(int argc,char **argv){
         int dir=read_stick(pad,now);
         if(dir){button(dir);redraw=0;}
         if(prevUpdate!=ustate()){prevUpdate=ustate();redraw=0;}
+        if(prevAuth!=auth()){
+            prevAuth=auth();redraw=0;
+            if(prevAuth==SIGNED_IN&&!playing&&section==5&&!onRail){section=nav=0;switch_feed(2);}
+            if(prevAuth==AUTH_ERROR)notice("Connexion Twitch à renouveler");
+        }
+        if(!playing&&feed>=2&&auth()!=SIGNED_IN)switch_feed(0);
         bool dirty=false;
         if(leaving){
             status("Retour à l'accueil",now);SDL_UpdateWindowSurface(window);
@@ -302,7 +363,7 @@ int main(int argc,char **argv){
     SDL_AtomicSet(&cancelUpdate,1);
     SDL_AtomicSet(&cancel,1);join();clear_player();
     if(updater)SDL_WaitThread(updater,NULL);
-    end_net();
+    clear_account();end_net();
     if(sound)SDL_CloseAudioDevice(sound);
     if(pad)SDL_JoystickClose(pad);
     forget_channels();SDL_DestroyMutex(lock);SDL_FreeSurface(atlas);SDL_FreeSurface(wall);SDL_DestroyWindow(window);SDL_Quit();
