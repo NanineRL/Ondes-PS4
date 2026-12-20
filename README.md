@@ -4,6 +4,10 @@
 
 Lecteur indépendant de directs publics Twitch pour PlayStation 4 avec GoldHEN. L’application fonctionne sur la console, sans PC. La connexion à Twitch est facultative.
 
+![Depuis Suivis, lancement d’un direct puis passage de 480p à 360p dans le menu Qualité vidéo](assets/apercu-ondes.gif)
+
+*15 secondes dans Ondes 1.51, avec une chaîne de démonstration.*
+
 **[Télécharger le PKG](https://github.com/NanineRL/Ondes-PS4/releases/latest/download/Ondes-PS4.pkg)** · [Guide d’installation](dist/Installation.txt) · [Toutes les versions](https://github.com/NanineRL/Ondes-PS4/releases)
 
 [![Faire un don pour m’acheter un café sur Ko-fi](https://img.shields.io/badge/Faire%20un%20don-Pour%20m%E2%80%99acheter%20un%20caf%C3%A9-58E8CC?style=for-the-badge&logo=kofi&logoColor=white&labelColor=25233E)](https://ko-fi.com/naninerl)
