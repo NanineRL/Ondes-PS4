@@ -1,0 +1,29 @@
+name: Signaler un problème
+description: Décris un dysfonctionnement rencontré dans Ondes sur ta PS4.
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Quelle version d’Ondes utilises-tu ?
+      placeholder: Par exemple, 1.51
+    validations:
+      required: true
+  - type: input
+    id: console
+    attributes:
+      label: Modèle de PS4, firmware et version de GoldHEN
+      description: Indique les informations que tu connais.
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Comment reproduire le problème ?
+      description: Indique le menu ouvert et les touches utilisées, dans l’ordre.
+    validations:
+      required: true
+  - type: textarea
+    id: resultat
+    attributes:
+      label: Que se passe-t-il et à quoi t’attendais-tu ?
+      description: Si un message d’erreur apparaît, recopie-le ici.
+    validations:
+      required: true

@@ -1,0 +1,10 @@
+name: Proposer une idée
+description: Propose une amélioration pour Ondes sur PS4.
+body:
+  - type: textarea
+    id: idee
+    attributes:
+      label: Qu’est-ce que tu aimerais pouvoir faire depuis ta manette ?
+      description: Un exemple de situation suffit.
+    validations:
+      required: true
