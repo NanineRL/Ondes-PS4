@@ -1,6 +1,6 @@
 <img src="assets/icon0.png" width="104" alt="Ondes logo">
 
-# Ondes for PS4
+# Ondes — Twitch for PS4
 
 **English** · [Français](README.fr.md)
 
