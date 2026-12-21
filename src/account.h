@@ -1,7 +1,10 @@
 #pragma once
 #include "qrcodegen.h"
 static uint8_t qr[qrcodegen_BUFFER_LEN_FOR_VERSION(8)];
-static bool qrReady;
+#include "session.h"
+static bool qrReady,staySigned;
+static SDL_atomic_t vaultFailed;
+static char refreshKey[REFRESH_SIZE];
 #define ID_BASE "https://id.twitch.tv/oauth2/"
 #define HELIX "https://api.twitch.tv/helix/"
 #define FOLLOW_SCOPE "user%%3Aread%%3Afollows"
@@ -20,8 +23,13 @@ static const char *field(cJSON *r,const char *key){
 static bool allowed(const char *s,const char *set,size_t max){
     return *s&&strlen(s)<max&&strspn(s,set)==strlen(s);
 }
+static SDL_SpinLock tokenLock;
+static void copy_token(char *out){
+    SDL_AtomicLock(&tokenLock);strcpy(out,token);SDL_AtomicUnlock(&tokenLock);
+}
 static cJSON *account_json(const char *url,const char *form){
-    Blob b=request(url,form,512*1024,false,NULL,clientID,form?NULL:token);
+    char bearer[sizeof token];copy_token(bearer);
+    Blob b=request(url,form,512*1024,false,NULL,clientID,form?NULL:bearer);
     cJSON *r=b.data?cJSON_Parse((char*)b.data):NULL;free(b.data);
     return r;
 }
@@ -46,6 +54,40 @@ static bool auth_sleep(unsigned ms){
     return !SDL_AtomicGet(&cancelAuth);
 }
 static int auth_error(void){SDL_AtomicSet(&authState,AUTH_ERROR);return 0;}
+static int finish_login(cJSON *r,bool first){
+    const char *access=field(r,"access_token"),*refresh=field(r,"refresh_token");
+    if(!allowed(access,ALNUM "-._~",sizeof token))return auth_error();
+    SDL_AtomicLock(&tokenLock);strcpy(token,access);SDL_AtomicUnlock(&tokenLock);
+    if(!validate_account(first))return auth_error();
+    if(staySigned){
+        bool ok=*refresh&&strlen(refresh)<sizeof refreshKey;
+        if(ok){strcpy(refreshKey,refresh);ok=vault(refreshKey,true);}
+        SDL_AtomicSet(&vaultFailed,!ok);
+    }
+    SDL_AtomicSet(&authState,SIGNED_IN);return 0;
+}
+static void renew_access(bool first){
+    char form[2100];
+    int n=snprintf(form,sizeof form,"client_id=%s&grant_type=refresh_token&refresh_token=",clientID);
+    char *ptr=form+n;size_t left=sizeof form-n;
+    if(!escape_param(refreshKey,&ptr,&left)){auth_error();return;}
+    *ptr=0;
+    cJSON *r=account_json(ID_BASE "token",form);
+    finish_login(r,first);cJSON_Delete(r);memset(form,0,sizeof form);
+}
+static int monitor_session(void){
+    while(auth_sleep(3500000)){
+        if(validate_account(false))continue;
+        if(!staySigned||!*refreshKey)return auth_error();
+        renew_access(false);
+        if(auth()!=SIGNED_IN)return 0;
+    }
+    return 0;
+}
+static int restore_session(void *unused){
+    (void)unused;renew_access(true);
+    return auth()==SIGNED_IN?monitor_session():0;
+}
 static int sign_in(void *unused){
     (void)unused;
     char form[650];
@@ -69,11 +111,8 @@ static int sign_in(void *unused){
         r=account_json(ID_BASE "token",form);
         const char *access=field(r,"access_token");
         if(allowed(access,ALNUM "-._~",sizeof token)){
-            strcpy(token,access);cJSON_Delete(r);
-            if(!validate_account(true))return auth_error();
-            SDL_AtomicSet(&authState,SIGNED_IN);
-            while(auth_sleep(3500000))if(!validate_account(false))return auth_error();
-            return 0;
+            finish_login(r,true);cJSON_Delete(r);
+            return auth()==SIGNED_IN?monitor_session():0;
         }
         const char *msg=field(r,"message");
         bool pending=!strcmp(msg,"authorization_pending");

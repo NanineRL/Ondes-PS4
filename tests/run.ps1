@@ -12,7 +12,7 @@ Copy-Item "$ff/bin/*.dll" build
 & "$ff/bin/ffmpeg.exe" -v error -i build/pattern.ts -vf scale=640:360 -c:v libx264 -preset ultrafast -c:a copy -f mpegts -y build/low.ts
 & $zig cc tests/check.c -o build/check.exe
 ./build/check.exe
-& $zig cc src/main.c third_party/cJSON.c third_party/qrcodegen.c -Ithird_party "-I$sdl/include" "-I$ff/include" "-L$ff/lib" "$sdl/lib/x64/SDL2.lib" -lavformat -lavcodec -lavutil -lswresample -lswscale -lwinhttp -Wno-deprecated-declarations -o build/test.exe
+& $zig cc src/main.c third_party/cJSON.c third_party/qrcodegen.c -Ithird_party "-I$sdl/include" "-I$ff/include" "-L$ff/lib" "$sdl/lib/x64/SDL2.lib" -lavformat -lavcodec -lavutil -lswresample -lswscale -ladvapi32 -lwinhttp -Wno-deprecated-declarations -o build/test.exe
 $env:SDL_VIDEODRIVER='dummy'
 $env:SDL_AUDIODRIVER='dummy'
 ./build/test.exe --account-test
@@ -21,7 +21,7 @@ if($Live){./build/test.exe; ./build/test.exe --update-test}
 if($Benchmark){
     foreach($mode in 'copy','direct'){
         $extra=if($mode -eq 'copy'){'-DBASELINE'}else{'-DDIRECT'}
-        & $zig cc -O2 $extra tests/render.c third_party/cJSON.c third_party/qrcodegen.c -Ithird_party "-I$sdl/include" "-I$ff/include" "-L$ff/lib" "$sdl/lib/x64/SDL2.lib" -lavformat -lavcodec -lavutil -lswresample -lswscale -lwinhttp -Wno-deprecated-declarations -o "build/$mode.exe"
+        & $zig cc -O2 $extra tests/render.c third_party/cJSON.c third_party/qrcodegen.c -Ithird_party "-I$sdl/include" "-I$ff/include" "-L$ff/lib" "$sdl/lib/x64/SDL2.lib" -lavformat -lavcodec -lavutil -lswresample -lswscale -ladvapi32 -lwinhttp -Wno-deprecated-declarations -o "build/$mode.exe"
     }
     foreach($mode in 'copy','direct','direct','copy'){
         Write-Output $mode

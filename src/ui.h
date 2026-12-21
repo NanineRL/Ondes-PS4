@@ -93,5 +93,6 @@ static int label(int x,int y,int font,Uint32 color,const char *s,bool draw){
 static void center(int x,int y,int f,Uint32 c,const char *s){text(x-width(f,s)/2,y,f,c,s);}
 
 #include "skin.h"
+#include "directory.h"
 #include "catalog.h"
 #include "osd.h"

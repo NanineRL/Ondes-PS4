@@ -9,6 +9,7 @@ static Blob simulate(const char *url,const char *body,int limit){
     const char *s=NULL;
     if(strstr(url,"/previews-ttv/"))return b;
     if(body&&strstr(body,"streams("))s="{\"data\":{\"streams\":{\"edges\":[{\"node\":{\"broadcaster\":{\"login\":\"test\"},\"viewersCount\":42}}]}}}";
+    else if(body&&strstr(body,"f0:user"))s="{\"data\":{\"f0\":{\"stream\":null},\"f1\":{\"stream\":{\"game\":{\"displayName\":\"Art\"}}}}}";
     else if(body)s="{\"data\":{\"streamPlaybackAccessToken\":{\"value\":\"dummy\",\"signature\":\"dummy\"}}}";
     else if(strstr(url,"usher."))s="#EXTM3U\n#EXT-X-STREAM-INF:RESOLUTION=852x480\nhttps://test.ttvnw.net/main\n#EXT-X-STREAM-INF:RESOLUTION=640x360\nhttps://test.ttvnw.net/low\n";
     else if(strstr(url,"/low")){
@@ -28,7 +29,7 @@ static Blob simulate(const char *url,const char *body,int limit){
     append(&b,s,strlen(s),limit);return b;
 }
 static bool init_net(void){
-    session=WinHttpOpen(L"Mozilla/5.0 (PLAYSTATION 4 14.02) AppleWebKit/605.1.15 Ondes/1.52",WINHTTP_ACCESS_TYPE_NO_PROXY,NULL,NULL,0);
+    session=WinHttpOpen(L"Mozilla/5.0 (PLAYSTATION 4 14.02) AppleWebKit/605.1.15 Ondes/1.53",WINHTTP_ACCESS_TYPE_NO_PROXY,NULL,NULL,0);
     if(session) WinHttpSetTimeouts(session,4000,6000,6000,8000);
     return !!session;
 }

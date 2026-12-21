@@ -168,6 +168,15 @@ static void switch_feed(int id){
 static void account_button(int b){
     int state=auth();
     if(b==1){onRail=true;nav=section;return;}
+    if((state==OFFLINE_ACCOUNT||state==AUTH_ERROR)&&b==4){
+        if(staySigned&&!vault("",true)){notice(TR("Could not clear saved session","Effacement de session impossible"));return;}
+        staySigned=!staySigned;
+        return;
+    }
+    if(state==SIGNED_IN&&b==2&&staySigned){
+        if(!vault("",true)){notice(TR("Could not clear saved session","Effacement de session impossible"));return;}
+        staySigned=false;memset(refreshKey,0,sizeof refreshKey);
+    }
     if(state==SIGNED_IN&&b==0){section=nav=0;switch_feed(preferredHome==3?3:2);return;}
     if(state==SIGNED_IN&&b!=2)return;
     if(b!=0&&state!=SIGNED_IN)return;
@@ -213,11 +222,19 @@ static void button(int b){
         else if(b==0||b==11)run_update(false);
         return;
     }
+    if(section==2&&b==11){lastSection=-1;return;}
     if(b==11||((b==4||b==5)&&section==0)){
         int modes=auth()==SIGNED_IN?4:2;
         switch_feed((feed+(b==11?0:b==4?modes-1:1))%modes);return;
     }
     if(section==1){
+        if(strcmp(input,lastQuery))local_matches();
+        if(b==5&&suggestionCount){suggestionFocus=(suggestionFocus+1)%suggestionCount;return;}
+        if(suggestionFocus>=0){
+            if(b==0){strcpy(input,suggestions[suggestionFocus].login);suggestionFocus=-1;start();return;}
+            if(b==15||b==16){suggestionFocus=(suggestionFocus+suggestionCount+(b==15?-1:1))%suggestionCount;return;}
+            suggestionFocus=-1;if(b==1||b==14)return;
+        }
         if(b==2){if(*input)input[strlen(input)-1]=0;return;}
         if(b==18){*input=0;return;}
         if(b==19){start();return;}
@@ -291,12 +308,28 @@ int main(int argc,char **argv){
     }
     if(argc>1&&!strcmp(argv[1],"--account-test")){
         fixture=true;online=true;section=nav=5;
+        vaultName="Ondes-PS4/AutomatedTest";vault("",true);
+        button(4);if(!staySigned)return 30;
         button(0);
         for(int i=0;i<100&&auth()==REQUEST_CODE;i++)SDL_Delay(10);
         if(auth()!=WAIT_CODE)return 22;
         home(SDL_GetTicks());SDL_SaveBMP(screen,"build/account.bmp");
         for(int i=0;i<400&&auth()==WAIT_CODE;i++)SDL_Delay(10);
-        if(auth()!=SIGNED_IN)return 23;
+        if(auth()!=SIGNED_IN||!vault(refreshKey,false))return 23;
+        clear_account();authThread=SDL_CreateThread(restore_session,"restore-test",NULL);
+        for(int i=0;i<200&&auth()!=SIGNED_IN;i++)SDL_Delay(10);
+        if(auth()!=SIGNED_IN)return 31;
+        section=1;strcpy(input,"alp");directory_tick(1000);directory_tick(1500);
+        for(int i=0;i<100&&!SDL_AtomicGet(&directoryDone);i++)SDL_Delay(10);
+        directory_tick(1600);
+        if(suggestionCount!=1||strcmp(suggestions[0].login,"alpha")||suggestions[0].live!=1)return 32;
+        home(SDL_GetTicks());SDL_SaveBMP(screen,"build/search-results.bmp");
+        section=2;nsave=2;strcpy(saved[0],"beta");strcpy(saved[1],"alpha");
+        directory_tick(2000);directory_tick(2400);
+        for(int i=0;i<100&&!SDL_AtomicGet(&directoryDone);i++)SDL_Delay(10);
+        directory_tick(2500);
+        if(strcmp(saved[0],"alpha")||favorite_info("alpha")->live!=1||favorite_info("beta")->live!=0)return 33;
+        section=nav=5;
         button(0);join();
         if(feed!=2||list_size()!=1||strcmp(current(),"alpha"))return 24;
         button(5);join();
@@ -305,7 +338,7 @@ int main(int argc,char **argv){
         offlineTest=true;button(11);join();
         if(feed!=3||list_size()!=2)return 28;
         section=nav=5;button(2);join();
-        if(auth()!=OFFLINE_ACCOUNT||*token||feed)return 26;
+        if(auth()!=OFFLINE_ACCOUNT||*token||feed||vault(refreshKey,false))return 26;
         denyTest=true;button(0);
         for(int i=0;i<250&&auth()!=AUTH_ERROR;i++)SDL_Delay(10);
         if(auth()!=AUTH_ERROR)return 27;
@@ -330,6 +363,15 @@ int main(int argc,char **argv){
     read_saved();online=init_net();refresh();
     if(online
 #ifdef _WIN32
+       &&!fixture
+#endif
+       &&vault(refreshKey,false)){
+        staySigned=true;SDL_AtomicSet(&authState,REQUEST_CODE);
+        authThread=SDL_CreateThreadWithStackSize(restore_session,"restore",1024*1024,NULL);
+        if(!authThread)auth_error();
+    }
+    if(online
+#ifdef _WIN32
         &&!fixture
 #endif
     )run_update(false);
@@ -350,6 +392,8 @@ int main(int argc,char **argv){
             }
         }
         Uint32 now=SDL_GetTicks();
+        if(!playing&&online)directory_tick(now);
+        if(SDL_AtomicSet(&vaultFailed,0))notice(TR("Session could not be saved","Session non enregistrée"));
         int dir=read_stick(pad,now);
         if(dir){button(dir);redraw=0;}
         if(prevUpdate!=ustate()){prevUpdate=ustate();redraw=0;}
@@ -411,6 +455,8 @@ int main(int argc,char **argv){
     SDL_AtomicSet(&cancelUpdate,1);
     SDL_AtomicSet(&cancel,1);join();clear_player();
     if(updater)SDL_WaitThread(updater,NULL);
+    if(directoryThread)SDL_WaitThread(directoryThread,NULL);
+    release_list(suggestions,suggestionCount);release_list(incoming,incomingCount);
     clear_account();end_net();
     if(sound)SDL_CloseAudioDevice(sound);
     if(pad)SDL_JoystickClose(pad);

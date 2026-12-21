@@ -27,7 +27,7 @@ static void sidebar(void){
         dot(71,913,6,MINT);
         text(89,899,4,MINT,ustate()==U_READY?TR("Available","Disponible"):ustate()==U_FETCH?TR("Downloading","En cours"):TR("Downloaded","Téléchargée"));
     }
-    text(55,125,4,LILAC,"PS4   /   v1.52");
+    text(55,125,4,LILAC,"PS4   /   v1.53");
     if(nsave){
         char n[8];snprintf(n,sizeof n,"%d",nsave);
         center(235,435,4,onRail&&nav==2?INK:GREY,n);
@@ -115,13 +115,19 @@ static void card(int i,int x,int y,Uint32 now){
         waveform(x+192,y+126,13,ch?now:0);
         center(x+w/2,y+161,0,WHITE,login);
     }
-    if(ch){
+    Listing *favStatus=section==2?favorite_info(login):NULL;
+    if(ch&&(!favStatus||favStatus->live!=0)){
         char audience[40];int n=ch->viewers;
         if(n>=1000)snprintf(audience,sizeof audience,"%d %03d",n/1000,n%1000);
         else snprintf(audience,sizeof audience,"%d",n);
         live_badge(x+15,y+15);
         rounded(x+15,y+h-52,width(4,audience)+59,37,11,0x0d0e18);
         symbol(S_EYE,x+36,y+h-33,24,WHITE);text(x+57,y+h-47,4,WHITE,audience);
+    }
+    if(section==2){
+        Listing *f=favorite_info(login);
+        if(!ch&&f&&f->live==1)live_badge(x+15,y+15);
+        else if(!ch||(f&&f->live==0))text(x+20,y+18,0,GREY,f&&f->live==0?TR("Offline","Hors ligne"):TR("Status unavailable","Statut indisponible"));
     }
     if(saved_at(login)>=0){dot(x+w-37,y+37,23,BG);symbol(S_STAR,x+w-37,y+37,24,0xff94be);}
     if(focus){dot(x+w-47,y+h-46,29,INK);dot(x+w-47,y+h-46,26,MINT);symbol(S_PLAY,x+w-46,y+h-46,24,INK);}
@@ -136,7 +142,10 @@ static void card(int i,int x,int y,Uint32 now){
             dot(x+95+len,y+345,3,0x72738d);
             fit(x+111+len,y+327,w-112-len,0,GREY,ch->game,"Twitch");
         }else fit(x+79,y+327,w-80,0,focus?MINT:LILAC,display,login);
-    }else text(x+79,y+327,0,GREY,TR("Open channel","Ouvrir la chaîne"));
+    }else{
+        Listing *f=section==2?favorite_info(login):NULL;
+        fit(x+79,y+327,w-80,0,GREY,f&&*f->game?f->game:login,login);
+    }
 }
 static void keyboard(Uint32 now){
     const char *value=input;
@@ -148,7 +157,7 @@ static void keyboard(Uint32 now){
     char n[12];snprintf(n,sizeof n,"%d / %d",(int)strlen(value),25);
     text(x+1292,y+38,0,GREY,n);
     for(int i=0;i<40;i++){
-        int cx=x+i%8*178,cy=362+i/8*110;
+        int cx=x+i%8*178,cy=353+i/8*96;
         bool active=!onRail&&i==ky*8+kx;
         Uint32 paper=active?MINT:i==39?0x7952d4:i>=37?0x302a49:PANEL;
         Uint32 ink=active?INK:WHITE;
@@ -159,6 +168,20 @@ static void keyboard(Uint32 now){
         else if(i==39){text(cx+33,cy+24,1,ink,TR("Play","Lire"));symbol(S_GO,cx+111,cy+45,32,ink);}
         else center(cx+80,cy+24,1,ink,i==38?TR("Clear","Vider"):key);
     }
+}
+static void search_matches(void){
+    if(!*input)return;
+    for(int i=0;i<suggestionCount;i++){
+        int x=365+i*373;Listing *entry=&suggestions[i];
+        bool active=!onRail&&suggestionFocus==i;
+        rounded(x,854,358,88,16,active?MINT:PANEL);
+        SDL_Rect dst={x+10,868,62,62};
+        if(entry->avatar)SDL_BlitSurface(entry->avatar,NULL,screen,&dst);
+        else portrait(x+42,898,entry->login,lookup(entry->login));
+        fit(x+84,860,260,0,active?INK:WHITE,entry->login,entry->login);
+        text(x+84,905,4,active?INK:MINT,entry->live==1?TR("LIVE","DIRECT"):entry->live==0?TR("Offline","Hors ligne"):TR("Favorite","Favori"));
+    }
+    if(!suggestionCount&&strlen(input)>=3)text(380,870,0,GREY,auth()==SIGNED_IN?TR("No matches yet","Aucun résultat pour le moment"):TR("Sign in to search Twitch","Connecte-toi pour rechercher sur Twitch"));
 }
 static void empty_page(Uint32 now){
     int x=1095;
@@ -190,6 +213,7 @@ static void footer(Uint32 now){
     }
     if(section==1&&!onRail){
         int p=control(342,1005,S_CROSS,NULL,TR("Type","Saisir"));
+        p=control(p,1005,0,"R1",TR("Results","Résultats"));
         p=control(p,1005,S_BOX,NULL,TR("Delete","Effacer"));
         p=control(p,1005,0,"L2",TR("Clear all","Tout effacer"));
         p=control(p,1005,0,"R2",TR("Play","Lire"));
@@ -239,6 +263,7 @@ static void account_view(Uint32 now){
         int left=(Sint32)(codeEnd-now)/1000;
         snprintf(detail,sizeof detail,TR("Code expires in %d min %02d s","Code valable encore %d min %02d s"),left>0?left/60:0,left>0?left%60:0);
     }else strcpy(detail,a==SIGNED_IN?TR("Use L1 and R1 to switch feeds on Home.","L1 et R1 changent de fil à l'accueil."):TR("Closing the app signs you out.","La connexion prend fin à la fermeture de l'application."));
+    if(a==OFFLINE_ACCOUNT||a==AUTH_ERROR)snprintf(detail,sizeof detail,"L1   %s   [%s]",TR("Stay signed in","Rester connecté"),staySigned?TR("On","Oui"):TR("Off","Non"));
     text(810,518,0,GREY,detail);
     rounded(810,620,455,84,24,onRail?LINE:MINT);
     symbol(S_CROSS,858,662,32,onRail?WHITE:INK);
@@ -255,7 +280,7 @@ static void update_view(Uint32 now){
     rounded(364,216,1454,572,36,0x17192d);
     for(int i=0;i<3;i++)dot(602,489,162-31*i,i==0?0x232241:i==1?0x322c58:0x15172a);
     waveform(539,489,18,state==U_FETCH||state==U_CHECK?now:0);
-    text(845,286,0,LILAC,TR("INSTALLED VERSION    1.52","VERSION INSTALLÉE    1.52"));
+    text(845,286,0,LILAC,TR("INSTALLED VERSION    1.53","VERSION INSTALLÉE    1.53"));
     text(841,351,2,WHITE,title);
     char detail[180];strcpy(detail,TR("Ondes also checks for updates at startup.","La vérification se fait aussi au démarrage."));
     if(state==U_READY)snprintf(detail,sizeof detail,TR("Update available    ·    %.1f MiB","Nouvelle version disponible    ·    %.1f Mio"),remote.size/1048576.0);
@@ -306,7 +331,7 @@ static void home(Uint32 now){
         text(380,815,0,GREY,preferredHome>=2?TR("Sign in at startup to open this feed.","Au démarrage, connecte ton compte pour ouvrir ce fil."):TR("Changes are saved automatically.","Les changements sont enregistrés automatiquement."));
     }else if(section==5)account_view(now);
     else if(section==4)update_view(now);
-    else if(section==1)keyboard(now);
+    else if(section==1){keyboard(now);search_matches();}
     else if(!list_size())empty_page(now);
     else for(int i=0;i<6&&row/6*6+i<list_size();i++)
         card(row/6*6+i,342+i%3*514,160+i/3*405,now);

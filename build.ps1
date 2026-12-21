@@ -18,7 +18,7 @@ $flags=@('--target=x86_64-pc-freebsd12-elf','-O2','-fPIC','-funwind-tables','-st
 clang @flags -DNDEBUG third_party/qrcodegen.c -o build/qr.o
 clang @flags src/main.c -o build/main.o
 clang @flags third_party/cJSON.c -o build/cJSON.o
-ld.lld -m elf_x86_64 -pie --script "$sdk/link.x" --eh-frame-hdr -L "$sdk/lib" -L "$av/lib" "$sdk/lib/crt1.o" build/main.o build/qr.o build/cJSON.o -lSDL2 -lavformat -lavcodec -lswresample -lswscale -lavutil -lbz2 -lz -lc -lkernel -lSceUserService -lSceVideoOut -lSceAudioOut -lScePad -lSceSysmodule -lSceNet -lSceSsl -lSceHttp "$sdk/lib/libclang_rt.builtins-x86_64.a" -o build/ondes.elf
+ld.lld -m elf_x86_64 -pie --script "$sdk/link.x" --eh-frame-hdr -L "$sdk/lib" -L "$av/lib" "$sdk/lib/crt1.o" build/main.o build/qr.o build/cJSON.o -lSDL2 -lavformat -lavcodec -lswresample -lswscale -lavutil -lbz2 -lz -lc -lkernel -lSceSaveData -lSceUserService -lSceVideoOut -lSceAudioOut -lScePad -lSceSysmodule -lSceNet -lSceSsl -lSceHttp "$sdk/lib/libclang_rt.builtins-x86_64.a" -o build/ondes.elf
 Push-Location $stage
 try{
     create-fself.exe -in ../ondes.elf -out ../ondes.oelf --eboot eboot.bin --paid 0x3800000000000011
@@ -28,7 +28,7 @@ try{
         $v=if($k -eq 'APP_TYPE'){1}else{0}
         PkgTool.Core.exe sfo_setentry $sfo $k --type Integer --maxsize 4 --value $v
     }
-    $entries=@{APP_VER=@(8,'01.52');VERSION=@(8,'01.52');CATEGORY=@(4,'gd');CONTENT_ID=@(48,$contentID);TITLE=@(128,'Ondes - Twitch');TITLE_ID=@(12,$titleID)}
+    $entries=@{APP_VER=@(8,'01.53');VERSION=@(8,'01.53');CATEGORY=@(4,'gd');CONTENT_ID=@(48,$contentID);TITLE=@(128,'Ondes - Twitch');TITLE_ID=@(12,$titleID)}
     foreach($k in $entries.Keys){
         PkgTool.Core.exe sfo_setentry $sfo $k --type Utf8 --maxsize $entries[$k][0] --value $entries[$k][1]
     }

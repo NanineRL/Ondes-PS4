@@ -1,4 +1,4 @@
-ONDES 1.52   •   LECTEUR TWITCH POUR PS4
+ONDES 1.53   •   LECTEUR TWITCH POUR PS4
 Application homebrew indépendante pour les directs publics
 
 LANGUE
@@ -6,11 +6,11 @@ R3 → Settings → Language → Français. Les réglages sont conservés sur la
 
 INSTALLATION ET MISE À JOUR
 1. Ferme Ondes. Copie le nouveau fichier Ondes-PS4.pkg à la racine d’une clé USB exFAT ou FAT32.
-2. Sur ta PS4 avec GoldHEN déjà actif, ouvre Debug Settings puis Package Installer. Sélectionne le fichier de la version 1.52.
-3. Lance « Ondes - Twitch » sur la PS4 connectée à Internet. Tu peux éteindre le PC. La version 1.52 garde le même identifiant et relit les favoris dans /data/ondes-favoris.txt.
+2. Sur ta PS4 avec GoldHEN déjà actif, ouvre Debug Settings puis Package Installer. Sélectionne le fichier de la version 1.53.
+3. Lance « Ondes - Twitch » sur la PS4 connectée à Internet. Tu peux éteindre le PC. La version 1.53 garde le même identifiant et relit les favoris dans /data/ondes-favoris.txt.
 
 MISES À JOUR SANS CLÉ USB
-Depuis la 1.40 ou la 1.50, tu peux télécharger la 1.52 directement dans Ondes.
+Depuis la 1.40 ou la 1.50, tu peux télécharger la 1.53 directement dans Ondes.
 
 Dès la 1.40, Ondes recherche les versions stables sur GitHub au démarrage. Depuis l’accueil, appuie sur R3, choisis « Mise à jour » puis valide avec Croix. Si une version est disponible, appuie sur Croix pour la télécharger. Une seconde pression annule le téléchargement en cours.
 
@@ -24,13 +24,13 @@ Compte Twitch et recommandations
 
 Suivis affiche jusqu’à 18 chaînes suivies en direct. Pour toi cherche d’autres directs dans cinq catégories au maximum parmi les 100 premiers suivis en direct. Si tous sont hors ligne, Ondes consulte les catégories de dix chaînes suivies. La sélection dépend de ces catégories et de l’ordre des résultats Twitch. Elle peut différer des recommandations du site.
 
-La session reste en mémoire et prend fin à la fermeture ou à l’expiration de l’autorisation. Le lecteur vidéo utilise toujours les directs publics. Les favoris et les chaînes récentes restent communs à la console. Tu peux aussi retirer l’autorisation dans les [connexions Twitch](https://www.twitch.tv/settings/connections).
+Avant de scanner le code, L1 dans Compte active « Rester connecté ». Le jeton de renouvellement est conservé dans la sauvegarde Ondes du profil PS4 et effacé à la déconnexion. Le lecteur vidéo utilise toujours les directs publics. Les favoris et les chaînes récentes restent communs à la console. Tu peux aussi retirer l’autorisation dans les [connexions Twitch](https://www.twitch.tv/settings/connections).
 
 ACCUEIL
 • Déplace-toi sur les vignettes avec le joystick gauche ou les flèches. La vignette sélectionnée est encadrée de vert menthe. Les titres longs défilent après une courte pause. Croix lance un direct.
 • L1 ou R1 bascule entre le catalogue francophone et le catalogue mondial. L3 actualise les directs.
 • R3 ou Rond ouvre le menu latéral. Choisis Accueil, Recherche, Favoris, Récents, Mise à jour ou Compte. Les chaînes récentes restent en mémoire pendant la session.
-• Triangle ouvre le clavier de recherche. Saisis l’identifiant Twitch sans @ avec Croix. Carré efface une lettre, L2 vide le champ, Rond revient au menu et R2 ou OPTIONS lance la chaîne.
+• Triangle ouvre le clavier de recherche. Les correspondances locales apparaissent immédiatement. Avec un compte connecté, trois caractères lancent la recherche Twitch. R1 sélectionne les suggestions, gauche et droite changent de chaîne et Croix lance le direct. Dans Favoris, les chaînes en direct passent en tête. L3 actualise leur statut. Saisis l’identifiant Twitch sans @ avec Croix. Carré efface une lettre, L2 vide le champ, Rond revient au menu et R2 ou OPTIONS lance la chaîne.
 • Carré ajoute ou retire un favori. Tu peux garder jusqu’à 24 chaînes.
 • L2 et R2 règlent la qualité souhaitée avant la lecture. Le lecteur commence en 480p par défaut. Il choisit une qualité compatible disponible si la chaîne ne propose pas la résolution demandée.
 
@@ -53,4 +53,4 @@ VÉRIFICATIONS
 Le paquet a passé 28 contrôles de PkgTool. La version Windows du lecteur a chargé les 6 vignettes et 6 portraits de la première page, récupéré la page suivante à la demande et changé de 480p à 360p sur un direct. Tests avec sorties audio et vidéo virtuelles. Pause, reprise, navigation dans la mémoire, qualité et filtrage ont également été vérifiés avec une vidéo de test. L’installation et les performances de cette nouvelle version sur PS4 14.02 restent à vérifier.
 
 Identifiant du paquet   ONDE00001
-SHA-256   26D28FD6926FEC5E6C7D80DBDCBF7372B2A643E92FD8171F944C7D85873872BA
+SHA-256   F1A7DA1BACBD140F035F9ECCD8C0C523AEE8E4C2693297E7C02F9D8048DADB9E
