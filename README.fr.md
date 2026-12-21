@@ -35,6 +35,8 @@ Copie `Ondes-PS4.pkg` à la racine d’une clé USB exFAT ou FAT32. Branche-la s
 
 ## Compatibilité
 
+[Tableau de compatibilité PS4 et formulaire de test](COMPATIBILITY.md)
+
 La version 1.53 utilise le même identifiant `ONDE00001` et le même fichier de favoris que les versions précédentes.
 
 La version 1.53 a été testée sous Windows avec des sorties virtuelles. Le paquet a passé les contrôles d’intégrité. L’installation et les performances de cette version sur PS4 14.02 restent à confirmer.

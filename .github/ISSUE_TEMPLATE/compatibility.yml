@@ -1,0 +1,35 @@
+name: PS4 compatibility / Compatibilité PS4
+description: Share a test performed on a physical console / Partager un essai sur console.
+body:
+  - type: dropdown
+    id: model
+    attributes:
+      label: PS4 model / Modèle
+      options: [PS4, PS4 Slim, PS4 Pro]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Firmware, GoldHEN and Ondes versions / Versions installées
+    validations:
+      required: true
+  - type: textarea
+    id: observations
+    attributes:
+      label: What did you test? / Qu’as-tu testé ?
+      description: Choose Works, Failed or Untested for each item. Indique OK, échec ou non testé pour chaque ligne.
+      value: |
+        720p:
+        1080p:
+        Return after fully closing Ondes / Reconnexion après fermeture complète:
+        Categories / Catégories:
+        Channel switching / Zapping:
+        Automatic quality / Qualité automatique:
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Details / Précisions
+      description: Include any error and steps to reproduce it. Ne joins aucun code de connexion ni jeton.

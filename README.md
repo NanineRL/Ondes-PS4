@@ -61,6 +61,8 @@ Use the left stick or D-pad to move, Cross to select and Circle to go back. On H
 
 ## Playback and compatibility
 
+[PS4 compatibility reports and test form](COMPATIBILITY.md)
+
 Ondes supports public H.264/AAC streams in MPEG-TS and fragmented MP4. Private and subscriber-only streams, chat and VODs are unsupported. Playback uses an unofficial interface that may change. Marked ad segments may be skipped, causing a pause. Unmarked or embedded promotions may still play.
 
 The rewind buffer holds up to 120 seconds, 64 MiB or 96 segments. Changing quality returns to live. The catalog loads images on demand, reuses previews and redraws only the moving title during scrolling. Video conversion writes directly to the display surface. Update checks run in the background.
